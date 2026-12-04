@@ -50,8 +50,26 @@ export interface HolidayEvent {
   readonly day?: number;
   /** Purim Meshulash: the parts of the day, by id (Shulchan Aruch OC 688:6). */
   readonly parts?: readonly string[];
-  /** Chanukah: candles lit on the evening that ends this day (0 after the last night). */
+  /**
+   * Chanukah: the candles lit on the evening that follows this day, as it is the night that begins
+   * the next Hebrew date (`nightOf(date.next()).chanukahLights`, whose `follows` is this day); 0 after
+   * the last night. The event of 25 Kislev says 2 (that evening's lights), the night of 25 Kislev is 1.
+   */
   readonly candlesTonight?: number;
+  /**
+   * What is read at the night that begins this event's day, where there is one: `'megillah'` (the
+   * Megillah on the night of Purim: Megillah 4a; Shulchan Aruch OC 687:1), on the Purim the place
+   * keeps (14 Adar, or 15 Adar for a walled city; none in a Purim Meshulash year, when it is
+   * read by day on Friday), and `'eicha'` (Eicha on the night of Tisha B'Av: Shulchan Aruch OC 559:2).
+   * Absent for every other event, such as Tu B'Shvat, which has no reading at night even though its
+   * day also begins at sunset. A label, not a ruling.
+   */
+  readonly nightObservance?: 'megillah' | 'eicha';
+  /**
+   * Who the event is for, where it is not everyone: `'firstborn'` (Taanis Bechoros: the firstborn fast
+   * on Erev Pesach, Rema OC 470:1-2). Absent when it is for everyone. A label, not a ruling.
+   */
+  readonly audience?: 'firstborn';
   /** Rosh Chodesh, Shabbos Mevorchim, Yom Kippur Katan: the month concerned (Month number). */
   readonly month?: number;
   /** The Hebrew year of `month` (it can differ from the event's year for Tishrei). */
@@ -71,7 +89,7 @@ export interface HolidayOptions {
   modernIsraeli?: boolean;
   /**
    * Include the other Israeli commemorations set by Hebrew date (Sigd, Yom HaAliyah, Herzl,
-   * Ben-Gurion, Jabotinsky, Rabin, the 7 October memorial day, …) and Chag HaBanot. Default `false`.
+   * Ben-Gurion, Jabotinsky, Rabin, the 7 October memorial day, …). Default `false`.
    */
   israeliCommemorations?: boolean;
   /** Include BeHaB fasts. Default `false`. */

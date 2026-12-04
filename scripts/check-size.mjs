@@ -5,11 +5,14 @@ import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 
 const BUDGETS = [
-  { entry: 'dist/index.js', gzipKb: 60 },
+  // 62: shivaDays (the days of mourning, with its options and sources) is worth about 0.5 KB.
+  { entry: 'dist/index.js', gzipKb: 62 },
   { entry: 'dist/places/full.js', gzipKb: 1200 },
-  { entry: 'dist/places/index.js', gzipKb: 12 },
+  { entry: 'dist/places/index.js', gzipKb: 16 },
   { entry: 'dist/learning/index.js', gzipKb: 12 },
   { entry: 'dist/dailies/index.js', gzipKb: 10 },
+  // 22: measured alone, it carries the holiday, parsha and haftara code it reuses; an app that also imports `luach` shares those modules.
+  { entry: 'dist/readings/index.js', gzipKb: 22 },
   // The CLI loads the full city table and the learning cycles only when needed (dynamic imports), so they are left out.
   // 62: the option table and the checks on every date argument (about 2 KB) are worth their size.
   { entry: 'dist/cli/cli.js', gzipKb: 64, external: ['../places/places.js', '../places/full.js', '../learning/index.js'] },
@@ -20,7 +23,7 @@ const PARTIAL = [
   { name: 'HebrewDate + formatHebrewDate', code: "import { HebrewDate, formatHebrewDate } from './dist/index.js'; console.log(formatHebrewDate(HebrewDate.today()));", gzipKb: 8 },
   { name: 'Zmanim', code: "import { Zmanim } from './dist/index.js'; console.log(new Zmanim({ latitude: 0, longitude: 0, timeZone: 'UTC' }).on({ year: 2027, month: 1, day: 1 }).slot('sunrise'));", gzipKb: 20 },
   { name: 'melachaRunAt', code: "import { melachaRunAt } from './dist/index.js'; console.log(melachaRunAt(new Date(0), { latitude: 0, longitude: 0, timeZone: 'UTC' }));", gzipKb: 25 },
-  { name: 'nowInfo', code: "import { nowInfo } from './dist/index.js'; console.log(nowInfo(new Date(0), { latitude: 0, longitude: 0, timeZone: 'UTC' }));", gzipKb: 45 },
+  { name: 'nowInfo', code: "import { nowInfo } from './dist/index.js'; console.log(nowInfo(new Date(0), { latitude: 0, longitude: 0, timeZone: 'UTC' }));", gzipKb: 46 },
   { name: 'holidaysForYear', code: "import { holidaysForYear } from './dist/index.js'; console.log(holidaysForYear(5787));", gzipKb: 25 },
 ];
 

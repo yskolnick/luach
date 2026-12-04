@@ -97,6 +97,7 @@ export const NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     'candle-lighting': 'הדלקת נרות',
     'havdala': 'הבדלה',
     'candle-lighting-second-night': 'הדלקת נרות (ליל ב׳)',
+    'shabbos-ends': 'מוצאי שבת',
     'shabbos-ends-no-havdala': 'מוצאי שבת (בלי הבדלה)',
     'havdala-after-fast': 'הבדלה (במוצאי הצום)',
     'sof-zman-achilas-chametz-gra': 'סוף זמן אכילת חמץ (גר״א)',
@@ -221,6 +222,7 @@ export const NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     'candle-lighting': 'Candle lighting',
     'havdala': 'Havdala',
     'candle-lighting-second-night': 'Candle lighting (second night)',
+    'shabbos-ends': 'Shabbos ends',
     'shabbos-ends-no-havdala': 'Shabbos ends (no havdala)',
     'havdala-after-fast': 'Havdala (after the fast)',
     'sof-zman-achilas-chametz-gra': 'Latest time to eat chametz (Gra)',
@@ -250,9 +252,11 @@ export const NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     'fast-ends': 'Fast ends',
   },
   sephardi: {
+    'shabbos-ends': 'Shabbat ends',
     'shabbos-ends-no-havdala': 'Shabbat ends (no havdala)',
   },
   en: {
+    'shabbos-ends': 'Sabbath ends',
     'shabbos-ends-no-havdala': 'Sabbath ends (no havdala)',
   },
 };

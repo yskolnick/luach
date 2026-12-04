@@ -39,6 +39,7 @@ const termKeys = (): string[] => Object.keys({
   'parshas': 0, 'parsha': 0, 'omer': 0, 'erev-shabbos': 0, 'erev-yom-tov': 0, 'motzaei-yom-tov': 0,
   'today': 0, 'tonight': 0, 'tomorrow': 0, 'tomorrow-night': 0, 'night': 0, 'evening': 0, 'afternoon': 0,
   'rosh-hashana': 0, 'sukkos': 0, 'pesach': 0, 'shavuos': 0, 'chanukah': 0,
+  'tachanun': 0, 'hallel': 0, 'hallel-half': 0, 'yaaleh-veyavo': 0, 'al-hanissim': 0, 'mizmor-lesodah': 0, 'kiddush-levana': 0,
 } satisfies Record<Exclude<TermKey, 'havdala' | 'candle-lighting'>, 0>);
 
 /** The keys that were once a `term.*` name: one name each, now the zman's. */

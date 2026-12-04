@@ -54,7 +54,7 @@ declare const process: {
 };
 
 /** Kept equal to package.json's version by scripts/release.mjs. */
-export const VERSION = '0.5.5';
+export const VERSION = '0.5.6';
 const LOCALES: Record<string, Locale> = { he, ashkenazi, sephardi, en, chabad, israeli, yi };
 
 const HELP = `luach ${VERSION}: Hebrew calendar, holidays, parsha, learning and zmanim
@@ -539,7 +539,9 @@ function printNow(flags: Record<string, string | true>): void {
       if (l.evening === 'weekday') for (const c of l.customs) line(`    earliest ${when(c.earliest, info)}: ${c.opinion.split(':')[0]}${l.custom === c.id ? (l.isDefault ? " (Luach's default)" : ' (your choice)') : ''}`);
       else if (l.evening === 'erev-shabbos') line(`    earliest ${when(l.earliest!, info)}: from plag hamincha by your plag opinion (the Mishna Berura counts plag from nightfall), before the Shabbos candles (${when(l.before!, info)})`);
       else line(`    earliest ${when(l.earliest!, info)}: after Shabbos ends (the lights or havdala first: a custom Luach does not choose)`);
-      line(`    may be lit until dawn (${when(l.until, info)}); the proper time is about half an hour from the earliest`);
+      if (l.latest.time) line(`    light by ${when(l.latest, info)} (half an hour from the earliest, or from when Shabbos ends); may still be lit until dawn (${when(l.until, info)})`);
+      else line(`    may be lit until dawn (${when(l.until, info)}); no "light by" time on Erev Shabbos`);
+      if (l.burnsUntil.time) line(`    burns until ${when(l.burnsUntil, info)} (half an hour after nightfall)`);
     }
   }
   if (info.upcoming.length) {

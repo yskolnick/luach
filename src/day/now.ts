@@ -18,6 +18,7 @@ import type { DayLocation } from '../zmanim/day-location.js';
 import { zmanimFor, type ZmanimOptions } from '../zmanim/day.js';
 import { checkLocation } from '../zmanim/calendar.js';
 import type { KiddushLevanaTime } from '../holidays/seasonal.js';
+import { tefillaOn, type TefillaDay } from '../holidays/tefilla.js';
 import { dayInfo, type DayInfo, type DayLearningSource } from './day-info.js';
 import { fastAt, hebrewDateSpanAt, kiddushLevanaAt, lastDaySunset, melachaRunAt, nightOf, timesBetween, type ChanukahLighting, type Night } from './at.js';
 import { Zmanim } from '../zmanim/zmanim.js';
@@ -27,7 +28,7 @@ import { instantArg } from '../calendar/date-input.js';
 import type { OmerNusach } from '../holidays/omer.js';
 
 /** `$id` of the JSON Schema for {@link NowInfo}. */
-export const NOW_INFO_SCHEMA_ID = 'https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/now.schema.json';
+export const NOW_INFO_SCHEMA_ID = 'https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/now.schema.json';
 
 /** Options for {@link nowInfo}: the opinions and settings of the zmanim and the holiday options, and the names' language. */
 export interface NowInfoOptions extends ZmanimOptions {
@@ -42,7 +43,12 @@ export interface NowInfoOptions extends ZmanimOptions {
 type ZmanJson = ReturnType<Zman['toJSON']>;
 /** A night: the evening that begins a Hebrew date, with its times and what is counted and lit on it. */
 export interface NightJson {
+  /** The Hebrew date the night begins (the night is dark on the evening of the civil day before `date`'s civil date). */
   readonly hebrewDate: HebrewDateJson;
+  /** The civil date of the evening on which the night begins, `YYYY-MM-DD`. */
+  readonly evening: string;
+  /** The Hebrew date whose daytime this night follows (`hebrewDate` is the next day). An event's `candlesTonight` on that day is this night's `chanukahLights`. */
+  readonly follows: HebrewDateJson;
   readonly sunset: ZmanJson;
   readonly tzeis: ZmanJson;
   readonly alos: ZmanJson;
@@ -66,6 +72,10 @@ export interface ChanukahLightingJson {
   readonly customs: readonly { readonly id: 'sunset' | 'tzeis'; readonly earliest: ZmanJson; readonly opinion: string; readonly source: string }[];
   readonly earliest: ZmanJson | null;
   readonly before: ZmanJson | null;
+  /** The latest time to light lechatchila (a weeknight and Motzaei Shabbos); no time, with a reason, on Erev Shabbos. */
+  readonly latest: ZmanJson;
+  /** Until when the lights should burn. */
+  readonly burnsUntil: ZmanJson;
   readonly until: ZmanJson;
 }
 
@@ -87,6 +97,13 @@ export interface NowInfo {
    * havdala, today's fast. For the Hebrew date now, which changes at sunset, see `hebrewDate`.
    */
   readonly day: DayInfo;
+  /**
+   * The Hebrew date now (`hebrewDate`) and what is added to its davening: Al hanissim from the
+   * night of Purim or Chanukah, Tachanun and the rest, as {@link tefillaOn} for that date. Unlike
+   * `day.tefilla`, which is the civil day's, this changes with the Hebrew date (by the `dayBoundary`
+   * opinion, nightfall by default), so on Purim night `alHanissim` is already true.
+   */
+  readonly hebrewDay: { readonly hebrewDate: HebrewDateJson; readonly tefilla: TefillaDay };
   /** What the answers follow: the opinions in force (every role), the candle-lighting minutes and the other settings. */
   readonly settings: {
     readonly opinions: Readonly<Record<string, string>>;
@@ -99,6 +116,8 @@ export interface NowInfo {
     readonly chanukahLighting: 'sunset' | 'tzeis';
     /** True when the caller chose no Chanukah lighting custom, so `chanukahLighting` is Luach's default (nightfall). */
     readonly chanukahLightingIsDefault: boolean;
+    /** The pairing of the Kiddush Levana times the caller chose (`'ashkenazi'` or `'sephardi'`), or null: Luach has no default pairing. */
+    readonly kiddushLevanaCustom: 'ashkenazi' | 'sephardi' | null;
   };
   /** The earliest instant after `instant` at which anything in this document changes, ISO 8601 UTC. Ask again then. */
   readonly validUntil: string;
@@ -130,6 +149,13 @@ export interface NowInfo {
   readonly night: NightJson;
   /** The night after `night`: the coming night, once the date has rolled over; the one beginning this evening, during the day. */
   readonly nextNight: NightJson;
+  /**
+   * Every calendar time (candle lighting, havdala or the end of Shabbos, a fast's start and end) in
+   * the 24 hours up to and including the instant, in order: what has just happened, so a candle
+   * lighting that has passed while Shabbos is in progress is still here. With `upcoming`, which
+   * starts after the instant, they hold each such time once.
+   */
+  readonly recent: readonly { readonly zman: ZmanJson; readonly hebrewDate: HebrewDateJson }[];
   /** Every calendar time after the instant, to the end of the seventh civil day after it, in order. */
   readonly upcoming: readonly { readonly zman: ZmanJson; readonly hebrewDate: HebrewDateJson }[];
   /** The next of the day's zmanim by the user's opinions (by the exact time), today's or the next civil day's, or `null` if none occurs. */
@@ -140,6 +166,8 @@ export interface NowInfo {
     readonly molad: string;
     readonly earliest: { readonly threeDays: TimeJson; readonly sevenDays: TimeJson };
     readonly latest: { readonly halfMonth: TimeJson; readonly fifteenDays: TimeJson };
+    /** The earliest and latest the `kiddushLevanaCustom` option pairs (`KiddushLevanaAt.chosen`); null when none is given. There is no default pairing. */
+    readonly chosen: { readonly custom: 'ashkenazi' | 'sephardi'; readonly earliest: TimeJson; readonly latest: TimeJson } | null;
     /** The month before, and when its window closed (`KiddushLevanaAt.previous`). */
     readonly previous: { readonly year: number; readonly month: number; readonly latest: { readonly halfMonth: TimeJson; readonly fifteenDays: TimeJson }; readonly closed: string } | null;
   };
@@ -155,6 +183,8 @@ const lightingJson = (c: ChanukahLighting | null): ChanukahLightingJson | null =
     customs: c.customs.map((x) => ({ id: x.id, earliest: x.earliest.toJSON(), opinion: x.opinion, source: x.source })),
     earliest: c.earliest?.toJSON() ?? null,
     before: c.before?.toJSON() ?? null,
+    latest: c.latest.toJSON(),
+    burnsUntil: c.burnsUntil.toJSON(),
     until: c.until.toJSON(),
   };
 const timeJson = (t: KiddushLevanaTime): TimeJson => ({ time: t.time.toISOString(), opinion: t.opinion, source: t.source });
@@ -197,10 +227,12 @@ export function nowInfo(instant: Date, location: DayLocation, options: NowInfoOp
   const fast = fastAt(instant, location, zopts);
   const night = nightOf(span.date, location, zopts);
   const nextNight = nightOf(span.date.next(), location, zopts);
-  const nightJson = (n: Night): NightJson => ({ hebrewDate: hd(n.date), sunset: n.sunset.toJSON(), tzeis: n.tzeis.toJSON(), alos: n.alos.toJSON(), sunrise: n.sunrise.toJSON(), omer: n.omer, omerFrom: n.omerFrom?.toJSON() ?? null, chanukahLights: n.chanukahLights, chanukahLighting: lightingJson(n.chanukahLighting) });
+  const nightJson = (n: Night): NightJson => ({ hebrewDate: hd(n.date), evening: formatIsoDate(n.evening), follows: hd(n.follows), sunset: n.sunset.toJSON(), tzeis: n.tzeis.toJSON(), alos: n.alos.toJSON(), sunrise: n.sunrise.toJSON(), omer: n.omer, omerFrom: n.omerFrom?.toJSON() ?? null, chanukahLights: n.chanukahLights, chanukahLighting: lightingJson(n.chanukahLighting) });
   const end = zonedInstant(daysToCivil(today + 8), tz);
   // After the instant (a time at the instant itself has happened: the states already count it).
   const upcoming = timesBetween(new Date(instant.getTime() + 1), end, location, { ...zopts, which: [] });
+  // The same kind of times in the 24 hours up to and including the instant.
+  const recent = timesBetween(new Date(instant.getTime() - 24 * 3600_000 + 1), new Date(instant.getTime() + 1), location, { ...zopts, which: [] });
   const levana = kiddushLevanaAt(instant, location, zopts);
 
   // The next of the day's zmanim by the user's opinions, compared by the exact time like every
@@ -222,10 +254,12 @@ export function nowInfo(instant: Date, location: DayLocation, options: NowInfoOp
     next?.exact?.getTime() ?? null,
     // The first calendar time strictly after the instant (a time equal to the instant is not "after").
     upcoming.find((u) => u.zman.exact !== null && u.zman.exact.getTime() > t)?.zman.exact?.getTime() ?? null,
+    // The oldest of the recent times leaves its 24-hour window.
+    recent.length > 0 ? recent[0]!.zman.exact!.getTime() + 24 * 3600_000 : null,
     // The sunset of the run's last day, which decides its state where the end does not occur.
     lastDaySunset(z, run.days[run.days.length - 1]!.date)?.getTime() ?? null,
-    // The month of Kiddush Levana turns over when its latest time has passed.
-    Math.max(levana.latest.halfMonth.time.getTime(), levana.latest.fifteenDays.time.getTime()),
+    // The month of Kiddush Levana turns over when its latest time has passed: the chosen custom's, or the later of the opinions.
+    levana.chosen ? levana.chosen.latest.time.getTime() : Math.max(levana.latest.halfMonth.time.getTime(), levana.latest.fifteenDays.time.getTime()),
     midnight,
   ];
   const validUntil = Math.min(...changes.filter((c): c is number => c !== null && c > t));
@@ -244,6 +278,7 @@ export function nowInfo(instant: Date, location: DayLocation, options: NowInfoOp
       offsetMinutes: p.offsetMinutes,
     },
     hebrewDate: { ...hd(span.date), begins: span.begins.toJSON(), ends: span.ends.toJSON() },
+    hebrewDay: { hebrewDate: hd(span.date), tefilla: tefillaOn(span.date, { walledCity: zopts.walledCity, israel }) },
     // With opinions given the day lists the user's own times (each slot by their opinion),
     // as `luach date --opinions` and the example server's /day do; otherwise the usual set.
     day: dayInfo(p, { ...zopts, location, israel, locale, ...(learning ? { learning } : {}), ...(omerNusach ? { omerNusach } : {}), ...(zopts.opinions && Object.keys(zopts.opinions).length ? { zmanim: Zmanim.order } : {}) }),
@@ -256,6 +291,7 @@ export function nowInfo(instant: Date, location: DayLocation, options: NowInfoOp
       useElevation: z.settings.useElevation ?? false,
       chanukahLighting: zopts.chanukahLighting ?? 'tzeis',
       chanukahLightingIsDefault: zopts.chanukahLighting === undefined,
+      kiddushLevanaCustom: zopts.kiddushLevanaCustom ?? null,
     },
     validUntil: new Date(validUntil).toISOString(),
     melacha: {
@@ -277,6 +313,7 @@ export function nowInfo(instant: Date, location: DayLocation, options: NowInfoOp
       : null,
     night: nightJson(night),
     nextNight: nightJson(nextNight),
+    recent: recent.map((u) => ({ zman: u.zman.toJSON(), hebrewDate: hd(u.date) })),
     upcoming: upcoming.map((u) => ({ zman: u.zman.toJSON(), hebrewDate: hd(u.date) })),
     nextZman: next?.toJSON() ?? null,
     kiddushLevana: {
@@ -285,6 +322,7 @@ export function nowInfo(instant: Date, location: DayLocation, options: NowInfoOp
       molad: levana.molad.toISOString(),
       earliest: { threeDays: timeJson(levana.earliest.threeDays), sevenDays: timeJson(levana.earliest.sevenDays) },
       latest: { halfMonth: timeJson(levana.latest.halfMonth), fifteenDays: timeJson(levana.latest.fifteenDays) },
+      chosen: levana.chosen && { custom: levana.chosen.custom, earliest: timeJson(levana.chosen.earliest), latest: timeJson(levana.chosen.latest) },
       previous: levana.previous
         ? {
             year: levana.previous.year,

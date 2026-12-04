@@ -197,8 +197,13 @@ export function holidaysForYearUnchecked(year: number, options: HolidayOptions =
     else b.add('taanis-esther', te, { fast: 'minor' });
   }
   b.add('erev-purim', d(am, 13), { minor: true, erev: true });
-  b.add('purim', d(am, 14), { minor: true });
-  b.add('shushan-purim', d(am, 15), { minor: true });
+  // The Megillah is read at night on the Purim the place keeps: 14 Adar, or 15 Adar for a walled city
+  // (Megillah 4a; SA OC 687:1; 688:1-3). Where 15 Adar is Shabbos (Purim Meshulash) it is read by day on Friday, so
+  // no event carries a night reading.
+  const megillahOn15 = !!options.walledCity;
+  const meshulash = megillahOn15 && d(am, 15).isShabbos;
+  b.add('purim', d(am, 14), { minor: true }, megillahOn15 ? undefined : { nightObservance: 'megillah' });
+  b.add('shushan-purim', d(am, 15), { minor: true }, megillahOn15 && !meshulash ? { nightObservance: 'megillah' } : undefined);
   // Purim Meshulash: where 15 Adar is kept (walledCity) and it is Shabbos, Shushan Purim is spread
   // over three days (SA OC 688:6): the Megillah and matanos laevyonim on Friday, Al HaNissim and
   // the Torah reading on Shabbos, the seudah and mishloach manos on Sunday.
@@ -219,8 +224,8 @@ export function holidaysForYearUnchecked(year: number, options: HolidayOptions =
   // the Shulchan Aruch there records a dispute).
   {
     const tb = d(Month.NISAN, 14);
-    if (tb.isShabbos) b.add('taanis-bechoros', tb.addDays(-2), { fast: 'minor' }, { moved: true });
-    else b.add('taanis-bechoros', tb, { fast: 'minor' });
+    if (tb.isShabbos) b.add('taanis-bechoros', tb.addDays(-2), { fast: 'minor' }, { moved: true, audience: 'firstborn' });
+    else b.add('taanis-bechoros', tb, { fast: 'minor' }, { audience: 'firstborn' });
   }
   b.add('erev-pesach', d(Month.NISAN, 14), { erev: true });
   b.add('pesach', d(Month.NISAN, 15), YOM_TOV, { day: 1 });
@@ -262,7 +267,8 @@ export function holidaysForYearUnchecked(year: number, options: HolidayOptions =
     const a = d(Month.AV, 9);
     const fastDay = a.isShabbos ? a.next() : a;
     b.add('erev-tisha-bav', fastDay.prev(), { erev: true });
-    b.add('tisha-bav', fastDay, { fast: 'major' }, a.isShabbos ? { moved: true } : undefined);
+    // Eicha is read on the night that begins the fast (SA OC 559:2), including where the fast is moved to Sunday.
+    b.add('tisha-bav', fastDay, { fast: 'major' }, a.isShabbos ? { moved: true, nightObservance: 'eicha' } : { nightObservance: 'eicha' });
     // Shabbos Chazon: the Shabbos before Tisha B'Av (9 Av itself when it is Shabbos).
     b.add('shabbos-chazon', a.onOrBefore(SHABBAT), { specialShabbos: true });
     b.add('shabbos-nachamu', a.next().onOrAfter(SHABBAT), { specialShabbos: true });
@@ -491,8 +497,6 @@ const COMMEMORATIONS: {
   { id: 'yom-zikaron-nifalim-lo-noda-kvuram', month: 'adar', day: 7, from: 5710, move: () => 0, official: true },
   // Family Day, 30 Shevat (Ministry of Education).
   { id: 'yom-hamishpacha', month: Month.SHEVAT, day: 30, from: 5734, move: () => 0, official: true },
-  // Chag HaBanot: a North African custom on 1 Teves, not an official day.
-  { id: 'chag-habanot', month: Month.TEVES, day: 1, from: 1, move: () => 0, official: false },
 ];
 
 function addCommemorations(b: Builder): void {

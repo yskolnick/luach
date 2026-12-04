@@ -101,6 +101,35 @@ export function anniversary(original: HebrewDateParts, year: number, options: An
   return new HebrewDate(year, month, day);
 }
 
+/** What {@link tryAnniversary} gives: the date, or why there is none. */
+export type AnniversaryResult =
+  | { readonly ok: true; readonly date: HebrewDate }
+  | { readonly ok: false; readonly reason: 'invalid-original-date' | 'year-out-of-range'; readonly message: string };
+
+/**
+ * {@link anniversary} that gives a reason where it would throw: for a date that is not a Hebrew
+ * date (`'invalid-original-date'`: no such year, month or day) or a `year` Luach does not support
+ * (`'year-out-of-range'`). A date it can answer gives the same date as `anniversary`. For input
+ * that comes from a person or a file.
+ */
+export function tryAnniversary(original: HebrewDateParts, year: number, options: AnniversaryOptions): AnniversaryResult {
+  // Not date-shaped at all is a mistake in the code, not in a date: it throws, as every function does.
+  if (typeof original !== 'object' || original === null || typeof original.year !== 'number' || typeof original.month !== 'number' || typeof original.day !== 'number' || typeof year !== 'number') {
+    throw new TypeError('tryAnniversary takes { year, month, day } as numbers and a year as a number');
+  }
+  try {
+    assertHebrewDate(original.year, original.month, original.day);
+  } catch (e) {
+    return { ok: false, reason: 'invalid-original-date', message: (e as Error).message };
+  }
+  try {
+    assertYear(year);
+  } catch (e) {
+    return { ok: false, reason: 'year-out-of-range', message: (e as Error).message };
+  }
+  return { ok: true, date: anniversary(original, year, options) };
+}
+
 /**
  * The date a boy becomes bar mitzvah (13) or a girl bas mitzvah (12): the birthday rules of
  * {@link anniversary} (`kind: 'birthday'`), with `adarI` for one born in Adar I.

@@ -7,7 +7,7 @@
 
 import { checkOptions, HOLIDAY_KEYS } from '../util/options.js';
 
-const ICAL_KEYS = ['candleLightingMinutes', 'useElevation', 'beginningsSunset', 'ateretTorahMinutes', 'highLatitudeFallback', 'algorithm', 'round', 'opinions', 'name', 'locale', 'israel', 'holidays', 'parsha', 'learning', 'location', 'candleLighting', 'zmanim', 'now'];
+const ICAL_KEYS = ['candleLightingMinutes', 'useElevation', 'beginningsSunset', 'ateretTorahMinutes', 'highLatitudeFallback', 'algorithm', 'round', 'opinions', 'name', 'locale', 'israel', 'holidays', 'parsha', 'learning', 'location', 'candleLighting', 'zmanim', 'now', 'fasts', 'chanukahLighting'];
 import { israelFor } from '../places/israel.js';
 import { HebrewDate } from '../calendar/hebrew-date.js';
 import { daysToCivil, type CivilDate } from '../time/civil.js';
@@ -24,6 +24,9 @@ import { termName } from '../locales/terms.js';
 import { zmanimFor } from '../zmanim/day.js';
 import type { ZmanId } from '../zmanim/opinions.js';
 import type { DaySlot, Opinions, ZmanimSettings } from '../zmanim/zmanim.js';
+import { nightOf } from '../day/at.js';
+import { MAX_DAYS } from '../calendar/year.js';
+import { Month } from '../calendar/months.js';
 import { hebrewOfDayArg } from '../calendar/date-input.js';
 
 const DAY_SLOTS: readonly string[] = ['alos', 'misheyakir', 'sunrise', 'shema', 'tefilla', 'chatzos', 'minchaGedola', 'minchaKetana', 'plag', 'sunset', 'tzeis'];
@@ -63,8 +66,15 @@ export interface ICalOptions extends ZmanimSettings {
   learning?: IcalLearning;
   /** For candle lighting, havdala and zmanim. Without it, only all-day events. */
   location?: DayLocation;
-  /** Candle lighting and havdala (needs `location`). Default true when a location is given. */
+  /**
+   * Candle lighting, havdala and the Chanukah lights (needs `location`). Default true when a location
+   * is given. The second night of Yom Tov is its own event, named as such.
+   */
   candleLighting?: boolean;
+  /** When the Chanukah lights are lit: `'tzeis'` (default) or `'sunset'`, as in `nowInfo`. */
+  chanukahLighting?: 'sunset' | 'tzeis';
+  /** The time each fast begins and ends (needs `location`), from the day view. Default true when a location is given. */
+  fasts?: boolean;
   /**
    * Zmanim to add as timed events: slots of the day, each by the user's opinion (`'shema'`), or
    * zman ids (`'sof-zman-shema-gra'`). Default none. An unknown name throws a RangeError.
@@ -169,12 +179,27 @@ export function toICalendar(start: CivilDate | HebrewDate, end: CivilDate | Hebr
       const day = zmanim.on(d);
       // The place is in each timed event's UID, so calendars for two places can be subscribed together.
       const at = `${options.location.latitude.toFixed(4)}_${options.location.longitude.toFixed(4)}`;
-      if (options.candleLighting !== false) {
-        const { opinions, useElevation, candleLightingMinutes, ateretTorahMinutes, highLatitudeFallback, algorithm } = options;
-        const info = dayInfo(d, { opinions, useElevation, candleLightingMinutes, ateretTorahMinutes, highLatitudeFallback, algorithm, location: options.location, israel, locale, zmanim: [] });
-        if (info.candleLighting?.time) items.push({ uid: `${d.toString()}-candles-${at}`, summary: termName('candle-lighting', locale), description: `${info.candleLighting.opinion}. ${info.candleLighting.source}`, categories: 'candle-lighting', at: new Date(info.candleLighting.time) });
+      const { opinions, useElevation, candleLightingMinutes, ateretTorahMinutes, highLatitudeFallback, algorithm, chanukahLighting } = options;
+      const info = options.candleLighting !== false || options.fasts !== false ? dayInfo(d, { opinions, useElevation, candleLightingMinutes, ateretTorahMinutes, highLatitudeFallback, algorithm, location: options.location, israel, locale, zmanim: [] }) : null;
+      if (info && options.candleLighting !== false) {
+        if (info.candleLighting?.time) {
+          const second = info.candleLighting.id !== 'candle-lighting';
+          items.push({ uid: `${d.toString()}-candles-${at}`, summary: second ? zmanLabel(info.candleLighting.id as ZmanId, locale) : termName('candle-lighting', locale), description: `${info.candleLighting.opinion}. ${info.candleLighting.source}`, categories: second ? `candle-lighting,${info.candleLighting.id}` : 'candle-lighting', at: new Date(info.candleLighting.time) });
+        }
         if (info.havdala?.time) items.push({ uid: `${d.toString()}-havdala-${at}`, summary: info.havdala.id === 'havdala' ? termName('havdala', locale) : zmanLabel(info.havdala.id, locale), description: `${info.havdala.opinion}. ${info.havdala.source}`, categories: 'havdala', at: new Date(info.havdala.time) });
         if (info.shabbosEnds?.time) items.push({ uid: `${d.toString()}-shabbos-ends-${at}`, summary: zmanLabel(info.shabbosEnds.id, locale), description: `${info.shabbosEnds.opinion}. ${info.shabbosEnds.source}`, categories: 'shabbos-ends', at: new Date(info.shabbosEnds.time) });
+        // The lights lit on the evening that ends this civil day (the night that begins the next Hebrew day).
+        const next = d.epochDays < MAX_DAYS ? d.next() : null;
+        if (next && ((next.month === Month.KISLEV && next.day >= 25) || (next.month === Month.TEVES && next.day <= 3))) {
+          const night = nightOf(next, options.location, { opinions, useElevation, candleLightingMinutes, ateretTorahMinutes, highLatitudeFallback, algorithm, israel, ...(chanukahLighting ? { chanukahLighting } : {}) });
+          const e = night.chanukahLighting?.earliest;
+          if (night.chanukahLights !== null && e?.time) items.push({ uid: `${next.toString()}-chanukah-lights-${at}`, summary: `${termName('chanukah', locale)} · ${termName('menorah', locale)} ${night.chanukahLights}`, description: `${e.opinion}. ${e.source}`, categories: 'chanukah-lighting', at: e.time });
+        }
+      }
+      if (info && options.fasts !== false && info.fast) {
+        for (const [part, z] of [['begins', info.fast.begins], ['ends', info.fast.ends]] as const) {
+          if (z.time) items.push({ uid: `${d.toString()}-fast-${part}-${at}`, summary: zmanLabel(z.id as ZmanId, locale), description: `${z.opinion}. ${z.source}`, categories: `fast,fast-${part}`, at: new Date(z.time) });
+        }
       }
       for (const w of wanted) {
         const zm = DAY_SLOTS.includes(w) ? day.slot(w as DaySlot) : day.get(w as ZmanId);

@@ -36,7 +36,7 @@ import type { DaySlot, Opinions, ZmanimSettings } from '../zmanim/zmanim.js';
 import { hebrewOfDayArg } from '../calendar/date-input.js';
 
 /** `$id` of the JSON Schema for {@link DayInfo}. */
-export const DAY_INFO_SCHEMA_ID = 'https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/day.schema.json';
+export const DAY_INFO_SCHEMA_ID = 'https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/day.schema.json';
 
 export type { DayLocation };
 
@@ -80,7 +80,26 @@ export interface DayInfoOptions extends ZmanimSettings {
    * part of your bundle.
    */
   learning?: DayLearningSource;
+  /**
+   * What is read from the Torah on the day (the number of Sifrei Torah and aliyos): pass `dayReadings` from
+   * `luach/readings`. Without it the day's `readings` is null, and the readings tables are not part of your
+   * bundle. The full list of readings, with their sources, is `torahReadingOn` in `luach/readings`.
+   */
+  readings?: DayReadingsSource;
 }
+
+/** A day's Torah reading in short: the Sifrei Torah taken out, the aliyos, and the occasions that decide it. */
+export interface DayReadings {
+  /** The number of Sifrei Torah taken out at Shacharis. */
+  readonly scrolls: number;
+  /** The least number of aliyos, not counting the maftir. */
+  readonly aliyos: number;
+  /** The occasions (event ids, `shabbos`, `monday-thursday`) that decide the reading, in order of precedence. */
+  readonly kinds: readonly string[];
+}
+
+/** The plug-in that fills a day's `readings`: `dayReadings` from `luach/readings`. */
+export type DayReadingsSource = (date: HebrewDate, options: { readonly israel: boolean; readonly walledCity: boolean; readonly minhag: HaftaraMinhag }) => DayReadings | null;
 
 /**
  * The plug-in that fills a day's `learning`: `dayLearning` from `luach/learning`. Its `detail`,
@@ -163,9 +182,11 @@ export interface DayInfo {
    */
   readonly erev: readonly { readonly id: 'erev-shabbos' | 'erev-yom-tov' | 'erev-yom-kippur'; readonly name: string }[];
   /** This week's reading (the Shabbos on or after this day). */
-  /** The coming Shabbos's reading; null only in the last days of year 9999 (that Shabbos is in year 10000). */
+  /** The coming Shabbos's reading; null only in the last days of year 9999 (that Shabbos is in year 10000). `name` is the parsha's name; where a festival replaces the reading (`ids` null, `holiday` set) it is the festival's name, so it is null only where there is nothing to name. */
   readonly parsha: { readonly date: string; readonly ids: readonly ParshaId[] | null; readonly name: string | null; readonly holiday?: string } | null;
   readonly haftara: { readonly key: string; readonly reference: string | null } | null;
+  /** The Sifrei Torah and aliyos of the day when `readings: dayReadings` was passed; otherwise null (and null on a day with no reading). */
+  readonly readings: DayReadings | null;
   readonly omer: { readonly day: number; readonly text: string; readonly textEnglish: string; readonly sefirah: string } | null;
   readonly tefilla: TefillaDay;
   /** The learning of the day when `learning: dayLearning` was passed; otherwise null. */
@@ -187,12 +208,41 @@ export interface DayInfo {
    */
   readonly shabbosEnds: ZmanJson | null;
   /**
+   * When the run of Shabbos and Yom Tov that this day belongs to ends, with a location: on a day
+   * that is itself Shabbos, Yom Tov or Yom Kippur, the end of its whole run (so on a Shabbos that
+   * runs into Yom Tov, where `havdala` is null, the end of the Yom Tov); on the eve of a run, the end
+   * of the run that begins tonight. It is the end of the last day of the run (`havdala`, or
+   * `shabbosEnds` where havdala is deferred), as `melachaRunAt` gives it; its `time` is null
+   * where that time does not occur. Null on any other day, and without a location. A default, not a
+   * ruling: when melacha is permitted again is the caller's to decide.
+   */
+  readonly melachaEnds: ZmanJson | null;
+  /**
+   * The id of the event to name this day by: the first of `events` (they are in the display order,
+   * Yom Tov first), or null on a day with no event. It is not always the day that begins tonight:
+   * on Erev Pesach it is the firstborns' fast, and `comingDay` says Pesach.
+   */
+  readonly primaryEvent: string | null;
+  /**
+   * The Hebrew date that begins this evening (the next day) and its primary event, so a display can
+   * say what tonight ushers in. Null on 29 Elul 9999, the last supported day. A default reading of
+   * "the coming day": the Hebrew date, not a time.
+   */
+  readonly comingDay: { readonly date: string; readonly hebrewDate: HebrewDateJson; readonly primaryEvent: string | null } | null;
+  /**
    * The fast of this day, or `null`. `beginsEvening` is true for a fast that begins the evening
    * before (Yom Kippur, Tisha B'Av), false for a minor fast, which begins at dawn.
    */
   readonly fast: { readonly id: string; readonly beginsEvening: boolean; readonly begins: ZmanJson; readonly ends: ZmanJson } | null;
   /** A fast that begins this evening at sunset (Yom Kippur, Tisha B'Av), or null. */
   readonly fastBeginsTonight: { readonly id: string; readonly begins: ZmanJson } | null;
+}
+
+/** The festival's name for a Shabbos whose reading is a festival's (the day's first event: "Rosh Hashana I"), or null. */
+function festivalReadingName(reading: { readonly holiday?: string; readonly date: HebrewDate }, hopts: HolidayOptions, locale: Locale): string | null {
+  if (!reading.holiday) return null;
+  const first = holidaysOn(reading.date, hopts)[0];
+  return first ? holidayName(first, locale) : null;
 }
 
 const DAY_SLOTS: readonly string[] = ['alos', 'misheyakir', 'sunrise', 'shema', 'tefilla', 'chatzos', 'minchaGedola', 'minchaKetana', 'plag', 'sunset', 'tzeis'];
@@ -236,6 +286,7 @@ function dayInfoWith(h: HebrewDate, options: DayInfoOptions, shared: { z?: Zmani
   const reading = parshaFor(h, { israel });
   const haft = haftaraFor(h, { israel, minhag: options.minhag ?? 'ashkenaz' });
   const om = omerDay(h);
+  const comingDay = h.epochDays < MAX_DAYS ? { date: formatIsoDate(h.next().toCivil()), hebrewDate: hebrewDateJson(h.next(), locale), primaryEvent: holidaysOn(h.next(), hopts)[0]?.id ?? null } : null;
   // What the next day is. After 29 Elul 9999 (the last supported day) comes Rosh Hashana 10000,
   // always Yom Tov, on the weekday after this one.
   const followedBy: ('shabbos' | 'yom-tov' | 'yom-kippur')[] = [];
@@ -281,6 +332,7 @@ function dayInfoWith(h: HebrewDate, options: DayInfoOptions, shared: { z?: Zmani
   let candleLighting: ZmanJson | null = null;
   let havdala: ZmanJson | null = null;
   let shabbosEnds: ZmanJson | null = null;
+  let melachaEnds: ZmanJson | null = null;
   let fast: DayInfo['fast'] = null;
   let fastBeginsTonight: DayInfo['fastBeginsTonight'] = null;
   if (options.location) {
@@ -297,6 +349,20 @@ function dayInfoWith(h: HebrewDate, options: DayInfoOptions, shared: { z?: Zmani
     candleLighting = evening.candles ? zj(evening.candles) : null;
     havdala = evening.havdala ? zj(evening.havdala) : null;
     shabbosEnds = evening.shabbosEnds ? zj(evening.shabbosEnds) : null;
+    // The end of the run this day is in, or the eve of: the evening of the run's last day.
+    const holy = isHolyDay(h, hopts, events);
+    // After 29 Elul 9999 (the last supported day, itself not holy) comes Rosh Hashana 10000, which is not given.
+    if (h.epochDays < MAX_DAYS && (holy || followedBy.length > 0)) {
+      let last = holy ? h : h.next();
+      const lastOfRun = (d: HebrewDate): boolean => d.epochDays >= MAX_DAYS || !isHolyDay(d.next(), hopts);
+      while (!lastOfRun(last)) last = last.next();
+      if (last.epochDays < MAX_DAYS) {
+        const same = last.epochDays === h.epochDays;
+        const end = same ? evening : eveningOf(last, options.location, zopts, { z, fast: fastTimesWith(last, options.location, zopts, z), nextFast: last.epochDays < MAX_DAYS ? fastTimesWith(last.next(), options.location, zopts, z) : null });
+        const ends = end.shabbosEnds ?? end.havdala;
+        melachaEnds = ends ? zj(ends) : null;
+      }
+    }
   }
 
   return {
@@ -312,17 +378,20 @@ function dayInfoWith(h: HebrewDate, options: DayInfoOptions, shared: { z?: Zmani
     melachaForbidden: isHolyDay(h, hopts, events),
     fastKind: events.find((e) => e.flags.fast !== null)?.flags.fast ?? null,
     followedBy,
+    primaryEvent: events[0]?.id ?? null,
+    comingDay,
     eruvTavshilin,
     erev,
     parsha: reading
       ? {
           date: formatIsoDate(reading.date.toCivil()),
           ids: reading.parsha,
-          name: parshaName(reading.parsha, locale),
+          name: parshaName(reading.parsha, locale) ?? festivalReadingName(reading, hopts, locale),
           ...(reading.holiday ? { holiday: reading.holiday } : {}),
         }
       : null,
     haftara: haft ? { key: haft.key, reference: haft.reference } : null,
+    readings: options.readings ? options.readings(h, { israel, walledCity: !!hopts.walledCity, minhag: options.minhag ?? 'ashkenaz' }) : null,
     omer: om ? { day: om, text: omerText(om, options.omerNusach ?? 'ashkenaz'), textEnglish: omerTextEnglish(om), sefirah: omerSefirah(om, style) } : null,
     tefilla: tefillaOn(h, { walledCity: hopts.walledCity, ...options.tefilla, israel }),
     learning: options.learning ? options.learning(h, locale) : null,
@@ -332,6 +401,7 @@ function dayInfoWith(h: HebrewDate, options: DayInfoOptions, shared: { z?: Zmani
     candleLighting,
     havdala,
     shabbosEnds,
+    melachaEnds,
     fast,
     fastBeginsTonight,
   };

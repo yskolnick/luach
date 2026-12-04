@@ -1,6 +1,6 @@
 {
   "name": "luach",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "description": "VERY BETA and constantly changing. Built mostly by AI; check before relying on it. Hebrew calendar, holidays, parsha, learning cycles and zmanim. Clean-room, zero dependencies, Apache-2.0.",
   "keywords": [
     "hebrew calendar",
@@ -74,6 +74,16 @@
         "default": "./dist/places-full.cjs"
       }
     },
+    "./readings": {
+      "import": {
+        "types": "./dist/readings.d.ts",
+        "default": "./dist/readings/index.js"
+      },
+      "require": {
+        "types": "./dist/readings.d.cts",
+        "default": "./dist/readings.cjs"
+      }
+    },
     "./dailies": {
       "import": {
         "types": "./dist/dailies.d.ts",
@@ -98,6 +108,9 @@
       ],
       "dailies": [
         "dist/dailies.d.ts"
+      ],
+      "readings": [
+        "dist/readings.d.ts"
       ]
     }
   },

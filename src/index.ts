@@ -16,7 +16,11 @@ export { Month, type MonthNumber } from './calendar/months.js';
 export { MIN_YEAR, MAX_YEAR, isLeapYear, monthsInYear, yearLength, yearType, monthLength, monthsOfYear, type YearType } from './calendar/year.js';
 export { molad, moladAnnouncement, type Molad, type MoladAnnouncementOptions } from './calendar/molad.js';
 export { HebrewDate, type HebrewDateParts } from './calendar/hebrew-date.js';
-export { anniversary, barMitzvahDate, type AnniversaryOptions } from './calendar/anniversary.js';
+export { anniversary, tryAnniversary, barMitzvahDate, type AnniversaryOptions, type AnniversaryResult } from './calendar/anniversary.js';
+export {
+  shivaDays, tryShivaDays, type ShivaInput, type ShivaOptions, type ShivaDays, type ShivaResult, type ShivaDate, type ShivaRule, type MourningDay, type FestivalDay, type KeptMourning, type Reasoned,
+  type SecondDayYomTov, type RoshHashanahSecondDay, type RoshHashanaYomKippur, type FestivalPrivateMourning, type TwelveMonthsFrom, type YahrzeitDayInYear, type ParentHaircut, type YahrzeitFrom,
+} from './calendar/shiva.js';
 export { gematriya, parseGematriya, type GematriyaOptions } from './text/gematriya.js';
 export { isolate, stripBidiControls } from './text/rtl.js';
 export { monthName, weekdayName, formatHebrewDate, formatTime, type FormatOptions, type TimeFormatOptions } from './text/format.js';
@@ -48,7 +52,7 @@ export {
 } from './zmanim/zmanim.js';
 export { type NoEventReason } from './zmanim/solar.js';
 export { type GeoLocation, type ShaahZmanis } from './zmanim/calendar.js';
-export { hebrewDateAt, fastTimes, isMelachaForbiddenAt, type ZmanimOptions, type ChanukahCustom } from './zmanim/day.js';
+export { hebrewDateAt, fastTimes, isMelachaForbiddenAt, type ZmanimOptions, type ChanukahCustom, type KiddushLevanaCustom } from './zmanim/day.js';
 export { haftaraFor, fastMinchaHaftara, type HaftaraMinhag, type HaftaraOptions, type Haftara } from './parsha/haftara.js';
 export { ISRAEL_BOUNDARY, isInIsrael } from './places/israel.js';
 export { DAY_INFO_SCHEMA_ID, DEFAULT_DAY_ZMANIM, dayInfo, dayInfoRange, type DayLocation, type DayInfoOptions, type DayInfo, type DayLearning, type DayLearningSource, type DayLearningDetail, type LearningDetail } from './day/day-info.js';

@@ -16,6 +16,46 @@ searchPlaces('Manchester', { places: fullPlaces() });
 const z = new Zmanim(getPlace('lakewood')!).on({ year: 2027, month: 3, day: 14 });
 ```
 
+## Searching, zones and your own places
+
+```ts
+searchPlaces('USA');                      // the country's places, the largest first
+searchPlaces('Portland, Maine')[0].id;    // "portland-me"; "Birmingham AL" and "Cambridge UK" work too
+searchPlaces('בחיפה')[0].id;               // "haifa": a leading prefix letter is dropped
+getPlace('geonames:295514');              // the built-in place made from that GeoNames id
+defaultPlaceForZone('America/New_York');  // New York City; old names such as Asia/Calcutta resolve
+customPlace({ name: 'My shul', nameHe: 'בית הכנסת שלי', latitude: 40.62, longitude: -73.72, timeZone: 'America/New_York' });
+```
+
+`searchPlaces` returns an empty list for a query that is not text. A country query finds that
+country's places, the largest first; "Israel" finds every place inside Israel's boundary. A
+qualifier after a comma, or a state, province or country at the end ("Portland ME"), narrows the
+search. Two-letter codes count after a comma in any case and elsewhere in capitals. `region` on a
+place is its US state, Canadian province or UK nation. Hebrew queries ignore final letters, match
+with or without the י and ו that full spelling adds, and drop a leading ב ל מ ה ו ש כ when the name
+is not found with it.
+
+`getPlace(id, places?)` takes a built-in id, or `geonames:N` for a built-in place made from that
+GeoNames id; with `luach/places-full` it looks in the full table too. `placesInZone` lists a zone's
+places (a whole-region city first) and `defaultPlaceForZone` gives the first.
+`customPlace` gives your own place the same shape as the built-in ones; `nameHe` is `""` unless you
+give it. Built-in places that Luach added by hand (Cedarhurst, Lawrence, Kiritimati) have no
+elevation (0) until you set one.
+
+## Cities and districts
+
+Each place in the full list has `kind`: `'district'` where the data source marks it as a section of a
+populated place (a district, neighbourhood or suburb of another place), otherwise `'city'`. Use it to
+name a position after the city it is in, without guessing from population:
+
+```ts
+const near = fullPlaces().filter((p) => p.kind !== 'district' && distanceKm(lat, lon, p.latitude, p.longitude) <= 20);
+```
+
+`kind` is the source's own classification, not a ruling on what a city is: a place the source does not
+mark as a section is a `'city'`, even if people call it a neighbourhood (Brooklyn is one). There is no
+parent-city id; the data does not link a district to its city. The built-in table has no `kind`.
+
 ## Your user's own location
 
 Use the platform's location service and the device's time zone; pass the numbers to Luach.

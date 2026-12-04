@@ -8,6 +8,67 @@ version.
 
 ## Unreleased
 
+## 0.5.6 — 2026-12-04
+
+### Changed
+- The source text of the `candle-lighting` zman cites Igros Moshe OC 1:96 (twenty minutes before sunset in New York) in place of OC 2:6. The times are unchanged.
+- The Sephardi, Israeli and English name sets use their own spellings throughout: `Shacharit`, `Parashat` and `Parasha`, not the Ashkenazi words.
+- The Ashkenazi and Chabad sets spell month 11 `Shvat`, with `Teves`.
+- The opinion text of a fast's start and end joins the fast's rule and the zman's opinion with a semicolon, not nested parentheses.
+- `searchPlaces` returns an empty list for a query that is not text; it threw a TypeError.
+- `parsha.name` in the day view is the festival's name where a festival replaces the reading
+  (it was null), so it is null only where there is nothing to name. `ids` is still null there.
+
+### Removed
+- `chag-habanot` is no longer listed with `israeliCommemorations`: no source settles whether it
+  falls on 30 Kislev or 1 Teves when Rosh Chodesh Teves is two days.
+
+### Added
+- `shivaDays` and `tryShivaDays` (days of mourning): from a burial, the first and last day of shiva and of shloshim (civil and Hebrew), what a festival, Shabbos or Purim does to them, the end of the twelve months for a parent, and the first yahrzeit. Every disputed question is a named option with no default: where an option is needed and not chosen, that field is `null` with a reason and the options that would settle it. A burial on Shabbos or Yom Kippur gives `null` with a reason. The sources are listed in the TSDoc and in `docs/guide/mourning.md`; the Sephardi, Chabad and Eretz Yisrael customs are not yet covered. Ask your rav.
+- `torahReadingOn` in the new entry point `luach/readings`: what is read from the Torah on a day and how many Sifrei Torah are taken out, with the aliyos, the maftir, the haftara, each reading's source and custom, and the places the sources do not decide as `null` with a reason. It covers every Shabbos, Yom Tov, Chol Hamoed, Rosh Chodesh, Chanukah, Purim, fast, Monday and Thursday and the four parshiyos, in Israel and outside, with each custom a named option. `dayInfo(date, { readings: dayReadings })` carries the short form in the new key `readings` (null without the plug-in).
+- `termName` names the day's tefilla flags and Kiddush Levana: `tachanun`, `hallel`, `hallel-half`, `yaaleh-veyavo`, `al-hanissim`, `mizmor-lesodah`, `kiddush-levana`.
+- `zmanLabel('shabbos-ends')`, the name of the end of Shabbos in the calendar file's category, no longer comes back as its key.
+- `moladAnnouncement` takes `clock: '24-hour' | '12-hour'` for the English sets, so the molad can follow the app's other times.
+- `tryAnniversary`: `anniversary` that gives `{ ok: false, reason, message }` for a date that does not
+  exist or a year out of range, where `anniversary` throws a `RangeError`.
+- `toICalendar` with a place adds the time each fast begins and ends (`fasts: false` leaves them
+  out) and each evening's Chanukah lighting (`chanukahLighting`; with `candleLighting`), and names
+  the second night of Yom Tov "Candle lighting (second night)" with the category
+  `candle-lighting-second-night`.
+- Built-in places for Birmingham (Alabama), Portland (Maine), Springfield (Massachusetts), Cambridge
+  (England and Massachusetts), Victoria (British Columbia), Santiago de Compostela, Cedarhurst, Lawrence
+  (New York) and Kiritimati. The older Birmingham, Santiago and Portland names now say which one
+  they are ("Birmingham (England)", "Santiago (Chile)"); the bare name is still found.
+- `region` on every place (US state, Canadian province or UK nation code), and `population` on the
+  built-in places; the built-in and full tables now give places the same fields, and the full table
+  gives Jerusalem its `walledCity`.
+- `canonicalTimeZone`, `placesInZone` and `defaultPlaceForZone`: old zone names (`Asia/Calcutta`,
+  `Europe/Kiev`, `Asia/Tel_Aviv`) resolve, and New York, not Brooklyn, is first for its zone.
+- `customPlace` makes a place of your own with the same shape, with `nameHe`.
+- `getPlace` takes `geonames:N` ids and an optional list of places; `getPlace` from `luach/places-full`
+  looks in the full table.
+- `searchPlaces` finds a country by name or code ("USA", "UK", "Israel"), takes a qualifier
+  ("Portland, Maine", "Birmingham AL"), and finds Hebrew names with a prefix letter (בחיפה) or in the
+  other spelling (ירושלם).
+- `DayInfo.melachaEnds`: the end of the run of Shabbos and Yom Tov a day belongs to (or that begins
+  tonight, on its eve), so a Shabbos that runs into Yom Tov has an end though its `havdala` is null.
+- `NowInfo.recent`: the calendar times of the 24 hours up to the instant, such as the candle
+  lighting of a Shabbos in progress; `upcoming` still starts after the instant.
+- `Night.evening` and `Night.follows` (and in `nowInfo`'s `night` and `nextNight`): the civil date of
+  the evening a night begins, and the Hebrew date whose daytime it follows. The documentation of
+  `candlesTonight` now says which evening it is.
+- `HolidayEvent.nightObservance`: `'megillah'` on the Purim the place keeps, `'eicha'` on Tisha B'Av.
+- `HolidayEvent.audience`: `'firstborn'` on Taanis Bechoros.
+- `DayInfo.primaryEvent` and `DayInfo.comingDay`: the event to name the day by, and the Hebrew date
+  that begins this evening with its primary event.
+- `nowInfo` has `hebrewDay`: the Hebrew date now and its `tefilla` (what `tefillaOn` gives for that
+  date). `day.tefilla` is the civil day's, so it still said no Al hanissim after nightfall on Purim
+  (or Chanukah); `hebrewDay.tefilla` follows the Hebrew date, by the day boundary opinion (JSON and
+  schema).
+- Each place in `luach/places-full` has `kind`: `'district'` where the data source marks it as a section of a populated place (a district, neighbourhood or suburb), else `'city'`. Absent on the built-in table; there is no parent-city id.
+- `chanukahLighting.latest` (`Night`, `nowInfo`): the latest time to light lechatchila, half an hour after the earliest time of the custom in force on a weeknight, or after Shabbos ends on Motzaei Shabbos; no time, with a reason, on Erev Shabbos. `chanukahLighting.burnsUntil`: half an hour after nightfall.
+- `kiddushLevanaCustom` (`'ashkenazi'` or `'sephardi'`): pairs the earliest and the latest Kiddush Levana time, as `chosen` in `kiddushLevanaAt` and `nowInfo`, and `settings.kiddushLevanaCustom` (`null` when none is chosen). There is no default pairing; all four times are still returned. With a custom chosen, the month turns over at its latest time.
+
 ## 0.5.5 — 2026-11-14
 
 ### Added

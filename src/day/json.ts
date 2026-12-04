@@ -27,7 +27,12 @@ export interface EventJson {
   readonly month?: number;
   /** The Hebrew year of `month`. */
   readonly monthYear?: number;
+  /** Chanukah: the candles lit on the evening that follows this day (the night that begins the next Hebrew date); 0 after the last night. */
   readonly candlesTonight?: number;
+  /** What is read at the night that begins the event's day: the Megillah (Purim) or Eicha (Tisha B'Av). Absent otherwise (Tu B'Shvat has none). */
+  readonly nightObservance?: 'megillah' | 'eicha';
+  /** Who the event is for where it is not everyone: `'firstborn'` for Taanis Bechoros. Absent otherwise. */
+  readonly audience?: 'firstborn';
   readonly moved?: boolean;
 }
 
@@ -60,6 +65,8 @@ export function eventJson(e: HolidayEvent, locale: Locale): EventJson {
     ...(e.month !== undefined ? { month: e.month, monthYear: e.monthYear } : {}),
     ...(e.parts ? { parts: e.parts } : {}),
     ...(e.candlesTonight !== undefined ? { candlesTonight: e.candlesTonight } : {}),
+    ...(e.nightObservance ? { nightObservance: e.nightObservance } : {}),
+    ...(e.audience ? { audience: e.audience } : {}),
     ...(e.moved ? { moved: true } : {}),
   };
 }

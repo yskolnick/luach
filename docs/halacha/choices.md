@@ -303,18 +303,83 @@ in the code is on [Sources](../sources.md).
 
 - **Status:** Default.
 - **What it does:** optional. Each is listed from the year of its law. Yom HaAliyah on
-  7 Cheshvan only; Begin Day on 4 Adar II in a leap year; Chag HaBanot on 1 Teves.
+  7 Cheshvan only; Begin Day on 4 Adar II in a leap year. Chag HaBanot is not listed: no source settles
+  whether it falls on 30 Kislev or 1 Teves when Rosh Chodesh Teves is two days.
 - **Why:** each follows its statute.
 - **Sources:** the Knesset laws:
   - Yom HaAliyah: the 2016 law, s. 2(א), sets 7 Cheshvan; 10 Nisan appears only in the
     purpose clause (Confidence: high).
   - Begin Day: the 1998 law says "ד׳ באדר"; Begin died on 4 Adar II 5752. The leap-year
     month is a judgement (Confidence: low).
-  - Chag HaBanot: an ethnic custom, not an official day; 1 Teves per the Ministry of
-    Education (Confidence: medium).
 - **Confidence:** Medium.
 - **Open:** Begin Day in a leap year.
 
+
+## Torah readings and Sifrei Torah
+
+`torahReadingOn` (`luach/readings`) gives what is read, the number of Sifrei Torah and the aliyos. Where the sources
+read do not decide a point, the field is `null` with a reason. Every range is the Torah text's own section, named with
+the source that names it.
+
+### The number of aliyos by kind of day
+
+- **Status:** Settled (the sources agree).
+- **What it does:** Shabbos 7; Yom Kippur 6; Yom Tov 5 (7 on Shabbos); Rosh Chodesh and Chol Hamoed 4; Shabbos Mincha, Monday, Thursday, Chanukah, Purim and fast days 3. The maftir is one more reader, not counted. No fewer than these on any day; whether more may be added is `aliyos.added`.
+- **Why:** the Mishnah's rule that the aliyos follow the day and may not be decreased.
+- **Sources:** Mishnah Megillah 4:1-2; Gemara Megillah 23a; Rambam, Hilchos Tefilla 12:16; SA OC 135:1, 282:4, 423:1 (*verified*, Hebrew).
+- **Confidence:** High.
+- **Open:** nothing.
+
+### Adding aliyos on Yom Tov {#adding-aliyos-on-yom-tov}
+
+- **Status:** Default, by minhag (`addedAliyos`).
+- **What it does:** `'ashkenaz'` (the default for Ashkenaz and Chabad): on Yom Tov it is permitted to add but the practice is not to, except on Simchas Torah and on Yom Tov that is Shabbos; `'sephardi'`: permitted. A Shabbos may always be added to. The number given is the least, never a higher count.
+- **Why:** the Rema records the practice of these countries; the Shulchan Aruch permits.
+- **Sources:** SA OC 282:1 and the Rema; MB 282:5-8 (*verified*, Hebrew).
+- **Confidence:** High for the sources; Medium for Chabad, which follows the Rema here only because no Chabad source was read (*as built*).
+- **Open:** a weekday Yom Kippur (`null`); no source read.
+
+### Rosh Chodesh, Chanukah and the four parshiyos {#torah-rosh-chodesh-chanukah-parshiyos}
+
+- **Status:** Settled for the scrolls; Default for the Chanukah customs.
+- **What it does:** Shabbos Rosh Chodesh two scrolls (maftir "Uviyom haShabbos"); Shabbos Chanukah two; Shabbos Rosh Chodesh Teves that is Chanukah three (six aliyos in the parsha, Rosh Chodesh, the Chanukah maftir); Shabbos Shekalim or HaChodesh that is Rosh Chodesh three; a weekday Rosh Chodesh in Chanukah two (three in Rosh Chodesh, the fourth the one prince of the day). Chanukah: `chanukahStart` (the Rema's "Vayehi beyom kalos", or Birkas Kohanim as the Shulchan Aruch's text) and `chanukahDivision` (the Israelite reads the next day's prince, or repeats the day's).
+- **Why:** each is the sentence of the source.
+- **Sources:** SA OC 423:2, 425:1, 684:1-3, 685:1-4 and the Rema; MB 684:3-6, 685:5, 685:13 (*verified*, Hebrew). The Mishna Berura calls reading Birkas Kohanim first a mistaken custom; Luach offers it as the Shulchan Aruch's own text and says so.
+- **Confidence:** High for the scrolls; Medium for the division of the Chanukah aliyos on day 1.
+- **Open:** how the seven aliyos of the parsha are made six on Shabbos Rosh Chodesh Chanukah (the data gives no division); how the aliyos are divided between joined parshiyos.
+
+### Chol Hamoed Sukkos and Hoshana Rabba {#torah-chol-hamoed-sukkos}
+
+- **Status:** Default (`cholHamoedArrangement`).
+- **What it does:** one scroll, four aliyos from the sacrifices in Pinchas. Outside Israel: `'rema'` (default for Ashkenaz and Chabad): the first two read the doubtful day (two days' sacrifices), the third tomorrow's, the fourth the doubtful day again; `'shulchanAruch'`: the Mechaber's text, the second day's sacrifice, the third day's, the third repeated, then both together. Hoshana Rabba (the Rema, "so we practice"): the fifth, sixth and seventh days and the sixth and seventh together. In Israel: only the day's sacrifice, four times.
+- **Why:** the doubtful day (which of two days the day is) decides what is read outside Israel.
+- **Sources:** SA OC 663:1-3 and the Rema; MB 663 (*verified*, Hebrew).
+- **Confidence:** Medium: the Mechaber's arrangement is read in the Hebrew of one sentence.
+- **Open:** Hoshana Rabba under the Mechaber's arrangement is `null`: the text of 663:1 does not name it.
+
+### Chol Hamoed Pesach {#torah-chol-hamoed-pesach}
+
+- **Status:** Settled outside Israel; Open in Israel.
+- **What it does:** the days follow the mnemonic "mashach tora kadesh bechesef pesol bamidbar shelach bechora" (Kadesh, Im kesef, Pesol, Bamidbar for the Chol Hamoed days); when Pesach starts on Thursday Shabbos reads "Re'eh atah omer" (which is Pesol) and Sunday to Tuesday read Kadesh, Bechesef, Bamidbar. Three aliyos from the first scroll, the fourth (Num 28:19-25) from the second. Shabbos Chol Hamoed: "Re'eh atah omer" and the same maftir.
+- **Why:** SA OC 490:5-6, 9; MB 490:8 (*verified*, Hebrew).
+- **Confidence:** High outside Israel.
+- **Open:** in Israel, where Chol Hamoed has five days, the order is in no text read: `null` with a reason; the second scroll is still given.
+
+### Purim {#torah-purim}
+
+- **Status:** Default (`purimRepeatLastVerse`, `walledCity`).
+- **What it does:** one scroll, "Vayavo Amalek" (Ex 17:8-16, nine verses), three aliyos. By default the last verse is not repeated: "it is not the custom to repeat the last verse". On 15 Adar in a walled city that is Shabbos: two scrolls, Vayavo Amalek in the second.
+- **Sources:** Mishnah Megillah 3:6; Rambam, Hilchos Tefilla 12:16; SA OC 693:4, 688:6 (*verified*, Hebrew). The text does not mark "it is not the custom to repeat" as the Rema's, so it is given as the text's own.
+- **Confidence:** High for the reading; Medium for who says not to repeat.
+- **Open:** which reading is the maftir, and the haftara, when Shushan Purim is Shabbos: left open for a rav.
+
+### Monday, Thursday, Shabbos Mincha and fast days {#torah-weekday-fast}
+
+- **Status:** Settled.
+- **What it does:** Monday, Thursday and Shabbos Mincha read from the start of the coming parsha, ten verses or more, in three aliyos (Rambam: "ten verses or more"); Luach gives the range of the parsha's first aliyah, the usual length, which the texts do not state. A fast day reads "Vayechal" (Ex 32:11-14 and 34:1-10) in the morning and at Mincha; Tisha B'Av in the morning "Ki toleed banim" (Deut 4:25-40); Yom Kippur Mincha "Arayos" (Lev 18), the third aliyah the maftir. No Mincha reading on Yom Tov or Chol Hamoed.
+- **Sources:** SA OC 135:1-2, 137:1, 559:4 (Rema), 566:1, 622:2; Rambam, Hilchos Tefilla 13:3, 12:21 (the Rema allows a fourth aliyah where two grooms are called) (*verified*, Hebrew).
+- **Confidence:** High.
+- **Open:** which verses the third aliyah (the maftir) reads on a fast; the reading before a Shabbos that is Yom Tov; what is read at Mincha of Shabbos Chol Hamoed (each `null` with a reason).
 
 ## Molad and Kiddush Levana
 
@@ -332,6 +397,15 @@ in the code is on [Sources](../sources.md).
 - **Confidence:** Medium.
 - **Open:** a source for the longitude convention used by luchos would settle this.
   Night-only and Motzaei Shabbos rules are not modelled.
+
+### Pairing the earliest and the latest time for Kiddush Levana {#pairing-the-kiddush-levana-times}
+
+- **Status:** Option, with no default.
+- **What it does:** every Kiddush Levana time is returned (3 days and 7 days for the earliest, half the month and 15 days for the latest). The option `kiddushLevanaCustom` pairs one earliest with one latest: `'ashkenazi'` is 3 days with half the month, `'sephardi'` is 7 days with 15 days. The pair is `chosen` in `kiddushLevanaAt` and `nowInfo`. With none given, `chosen` is `null`. With one given, the month turns over at its latest time.
+- **Why:** an app that wants one window per person needs a pairing, and the sources give the earliest and the latest separately. The grouping by community is Luach's own, not found in a source, so it is not a default and not a ruling.
+- **Sources:** 3 days: Talmidei Rabbeinu Yonah, cited in the Beis Yosef OC 426; MB 426:20. 7 days: Shulchan Aruch OC 426:4. Half the month: Rema OC 426:3. 15 days: Shulchan Aruch OC 426:3; MB 426:17.
+- **Confidence:** Low for the grouping (Luach's own); Medium for each time.
+- **Open:** which pairing, if any, is the default (a question for the owner and a rav). Night-only and Motzaei Shabbos rules are not modelled. Ask your rav.
 
 
 ## Tefillah and customs
@@ -804,8 +878,8 @@ Chabad learning schedules are paused until they can all be done, Tanya included.
 - **Why:** 18 minutes is the most common diaspora custom; 8.5° is a widely printed time for
   three small stars.
 - **Sources:**
-  - Tosefes Shabbos: SA OC 261:2; the minutes are custom (Igros Moshe OC 2:6; Kaf HaChaim
-    261:23; Yabia Omer 5:21) (*secondary*).
+  - Tosefes Shabbos: SA OC 261:2; the minutes are custom (Igros Moshe OC 1:96, which fixes
+    twenty minutes in New York; Kaf HaChaim 261:23; Yabia Omer 5:21) (*secondary*).
   - Three small stars: SA OC 293:2 (*verified*); 8.5° per R. Tukaczinsky and Chabad practice
     (*secondary*).
   - Second night: SA OC 503:1.
@@ -834,9 +908,18 @@ Chabad learning schedules are paused until they can all be done, Tanya included.
   - From nightfall, "the end of sunset", explained as when the stars come out: Shulchan Aruch OC 672:1; Mishna Berura 672:1 (*verified*).
   - Erev Shabbos, before the Shabbos candles, from plag hamincha, with oil to burn until half an hour after the stars come out: Shulchan Aruch OC 679:1; Mishna Berura 679:2 (*verified*). The Mishna Berura reckons plag hamincha as an hour and a quarter of seasonal hours before nightfall (672:3, *verified*); Luach gives the caller's own plag opinion, which by default is counted from sunset and so is earlier than his. The Mishna Berura (233:4) states both ways of counting the day's hours: from dawn to nightfall, or from sunrise to sunset.
   - Motzaei Shabbos: the lights first, Shulchan Aruch and Rema OC 681:2; havdala first, the Taz, cited in Mishna Berura 681:3 (*verified*).
-  - Until dawn: Rema OC 672:2; Mishna Berura 672:11, with the berachah while the household is awake (*verified*). The proper time to light is about half an hour from the earliest time (Shulchan Aruch OC 672:2) and is not turned into a clock time.
+  - Until dawn: Rema OC 672:2; Mishna Berura 672:11, with the berachah while the household is awake (*verified*). The proper time to light is about half an hour from the earliest time (Shulchan Aruch OC 672:2): see "How late to light the Chanukah lights, and how long they burn".
 - **Confidence:** Medium: the sources are read, but which customs are held where is not settled here.
 - **Open:** customs not offered yet: lighting shortly after sunset as in Chabad practice, and Rabbeinu Tam's sunset. On Erev Shabbos Luach has no plag counted from nightfall by the caller's own nightfall opinion, as the Mishna Berura counts it: the earliest shown follows the plag opinion chosen. Whether the lights or havdala come first on Motzaei Shabbos is left to the household.
+
+### How late to light the Chanukah lights, and how long they burn {#how-late-to-light-the-chanukah-lights}
+
+- **Status:** Default.
+- **What it does:** `chanukahLighting.latest` is the latest time to light lechatchila: the `earliest` of the custom in force plus a fixed 30 minutes, on a weekday evening, and the end of Shabbos plus 30 minutes on Motzaei Shabbos. `chanukahLighting.burnsUntil` is the caller's nightfall plus 30 minutes, on every evening. On Erev Shabbos `latest` has no time: the lights are lit before the Shabbos candles and no source read gives a clock cutoff; it is a `Zman` with no time and the reason `not-applicable-today`; `until` (dawn) is still given.
+- **Why:** the lechatchila time is "about half an hour", and Luach takes that as 30 minutes from the earliest time of the custom in force, so a caller who lights from sunset has a different latest time than one who lights from nightfall. A default, not a ruling.
+- **Sources:** Shulchan Aruch OC 672:2 (about half an hour); Rema OC 672:2 (until dawn); Mishna Berura 672:1 and 679:2 (oil to burn until half an hour after nightfall); Shulchan Aruch OC 679:1 and Mishna Berura 679:1 (Erev Shabbos, before the candles); Shulchan Aruch OC 681:2 (Motzaei Shabbos: the sources give only the order with havdala, so the weeknight rule is the owner's answer, not a source's).
+- **Confidence:** Medium: the sources are read, but "about half an hour" as a fixed 30 minutes, and counting it from the earliest time of the custom in force, are Luach's reading.
+- **Open:** Motzaei Shabbos follows the weeknight rule, the owner's answer; no source gives a clock cutoff for it. Erev Shabbos has no "light by" time, the owner's answer, because no source gives a clock cutoff: only "before the Shabbos candles" (`before`). Ask your rav.
 
 ### Mincha Gedola and chatzos {#mincha-gedola-and-chatzos}
 
@@ -1135,3 +1218,12 @@ Chabad learning schedules are paused until they can all be done, Tanya included.
 - **Sources:** the Dirshu luach 5784 (Berachos 2a on 16 October 2023).
 - **Confidence:** High up to 2038.
 - **Open:** Dirshu's plan for the end of Kodashim.
+
+### Shiva, shloshim and the twelve months {#shiva-shloshim-and-the-twelve-months}
+
+- **Status:** Options, none a default.
+- **What it does:** `shivaDays` counts from the burial and applies what the sources do not dispute (the burial day is day one, a part of a day counts, Shabbos and Purim count with private mourning only, a festival after seven days ends the thirty). Where the sources differ it returns `null` with a reason and the options that settle it: the second day of Yom Tov, the second day of Rosh Hashana, Rosh Hashana and Yom Kippur (the Mechaber or the Rambam), private mourning on a festival, what the twelve months and the first yahrzeit are counted from, the day of death in a leap year, the parent's haircut, and Adar in a leap year.
+- **Why:** the Shulchan Aruch and the Rema, the Rambam, the Tur, the Mishna Berura, the Aruch HaShulchan, the Shach, the Taz and the Pischei Teshuva do not agree on these points, and Luach does not choose between them.
+- **Sources:** Shulchan Aruch YD 375 to 402 and OC 526, 548; Rambam, Hilchos Avel 1 and 10; Tur YD 399 and 402; Mishna Berura 548 and 568; Aruch HaShulchan YD 399; Shach and Taz YD 391, 395, 402; Pischei Teshuva YD 399 and 402.
+- **Confidence:** Medium. The Sephardi, Chabad and Eretz Yisrael customs are not covered.
+- **Open:** the customs of those communities; a rav's view on which options to offer.

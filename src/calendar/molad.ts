@@ -82,6 +82,8 @@ export interface MoladAnnouncementOptions {
   readonly date?: (date: CivilDate) => string;
   /** The clock time (hour 0–23, minute). Left out: 20:01 in Hebrew, 8:01 pm in English. */
   readonly time?: (hour: number, minute: number) => string;
+  /** The clock, where `time` is not given: for the English sets, `'24-hour'` ("22:27") or `'12-hour'` ("10:27 pm", the default). The Hebrew sets are always 24-hour. */
+  readonly clock?: '12-hour' | '24-hour';
 }
 
 /**
@@ -92,7 +94,7 @@ export interface MoladAnnouncementOptions {
  * and Motzaei Shabbos are the locale's own names (`weekday.N`, `term.motzaei-shabbos`), so an app
  * changes a word through its names. One chelek is "חלק אחד"; with none, the chalakim are left out.
  * Times are the calendar's (Jerusalem mean time), not local clock time. Announcement customs vary
- * (some say "after" the hour, some use a 24-hour clock); for another wording, build it from
+ * (some say "after" the hour, some use a 24-hour clock; `options.clock` picks one); for another wording, build it from
  * `molad(year, month).clock`. `options.date` and `options.time` put the app's own formats in:
  * "Tuesday night, Dec 12, 20:01 and 3 chalakim".
  */
@@ -111,5 +113,5 @@ export function moladAnnouncement(year: number, month: number, locale: Locale = 
   // "Shabbos night" means Friday night in English, so Saturday evening is the set's Motzaei Shabbos.
   const when = period === 'day' ? day(dayOfWeek) : period === 'early-morning' ? `${day(dayOfWeek)} early morning` : dayOfWeek === 6 ? wordName('motzaei-shabbos', locale) : `${day(dayOfWeek)} night`;
   const parts = chalakim === 0 ? '' : ` and ${chalakim} ${chalakim === 1 ? 'chelek' : 'chalakim'}`;
-  return `${when}${on}, ${options.time ? options.time(hour, minute) : `${h12}:${hh} ${hour < 12 ? 'am' : 'pm'}`}${parts}`;
+  return `${when}${on}, ${options.time ? options.time(hour, minute) : options.clock === '24-hour' ? `${hour}:${hh}` : `${h12}:${hh} ${hour < 12 ? 'am' : 'pm'}`}${parts}`;
 }

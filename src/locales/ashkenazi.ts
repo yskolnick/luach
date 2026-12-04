@@ -17,7 +17,7 @@ export const ashkenazi: Locale = {
     'month.8': 'Cheshvan',
     'month.9': 'Kislev',
     'month.10': 'Teves',
-    'month.11': 'Shevat',
+    'month.11': 'Shvat',
     'month.12': 'Adar',
     'month.12.leap': 'Adar I',
     'month.13.leap': 'Adar II',

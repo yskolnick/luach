@@ -2,7 +2,7 @@
  * Reading and writing the settings that are not opinions, for storage, share links and servers:
  * the zmanim settings (`useElevation`, `beginningsSunset`, `candleLightingMinutes`, `ateretTorahMinutes`,
  * `highLatitudeFallback`, `algorithm`, `round`) and the customs the at-instant functions take
- * (`chanukahLighting`, `secondNightCandles`, `omerFrom`). Opinions have their own reader,
+ * (`chanukahLighting`, `secondNightCandles`, `omerFrom`, `kiddushLevanaCustom`). Opinions have their own reader,
  * `Zmanim.parseOpinions`.
  *
  * @packageDocumentation
@@ -16,6 +16,7 @@ export interface Settings extends ZmanimSettings {
   readonly chanukahLighting?: 'sunset' | 'tzeis';
   readonly secondNightCandles?: ZmanId;
   readonly omerFrom?: 'tzeis' | 'holy-day-ends';
+  readonly kiddushLevanaCustom?: 'ashkenazi' | 'sephardi';
 }
 
 /** One problem {@link parseSettings} found. */
@@ -46,6 +47,7 @@ const CHECKS: Readonly<Record<keyof Settings, (v: unknown) => string | null>> = 
   chanukahLighting: oneOf('sunset', 'tzeis'),
   secondNightCandles: (v) => (typeof v === 'string' && zmanDefinition(v)?.slot === 'tzeis' ? null : 'must be a nightfall (tzeis) zman id'),
   omerFrom: oneOf('tzeis', 'holy-day-ends'),
+  kiddushLevanaCustom: oneOf('ashkenazi', 'sephardi'),
 };
 
 /**

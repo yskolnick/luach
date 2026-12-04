@@ -134,6 +134,8 @@ c.custom;                       // 'sunset': the custom in force
 c.isDefault;                    // false: you chose it (true when you passed no option)
 c.earliest.localTime();         // the earliest time by the custom in force
 c.customs;                      // every custom Luach offers, each with its opinion and source
+c.latest.localTime();           // light by: half an hour after earliest (a weeknight only)
+c.burnsUntil.localTime();       // burn until: half an hour after nightfall
 c.until.localTime();            // dawn of the morning after
 ```
 
@@ -163,10 +165,16 @@ can change with the option below.
   chosen. Whether the Chanukah lights or havdala come first is a custom Luach does not choose:
   the lights first in Shulchan Aruch and Rema OC 681:2, havdala first in the Taz, cited in Mishna
   Berura 681:3.
+- **`latest`** is the latest time to light lechatchila: a fixed half hour after the `earliest`
+  of the custom in force (Shulchan Aruch OC 672:2: "about half an hour"), on a weekday evening, and
+  half an hour after Shabbos ends on Motzaei Shabbos. On Erev Shabbos there is no clock cutoff (the
+  lights come before the Shabbos candles, `before`): `latest` is then a `Zman` with no time and
+  `reason: 'not-applicable-today'`, its `opinion` saying why.
+- **`burnsUntil`** is how long the lights should burn: half an hour after nightfall by your `tzeis`
+  opinion (Mishna Berura 672:1, 679:2), on every evening of Chanukah.
 - **`until`** is the dawn of the morning after: the lights may be lit all night, until dawn (Rema
-  OC 672:2; Mishna Berura 672:11, with the berachah while the household is awake). The proper
-  time to light is about half an hour from the earliest time (Shulchan Aruch OC 672:2: "about
-  half an hour"), which Luach does not turn into a clock time.
+  OC 672:2; Mishna Berura 672:11, with the berachah while the household is awake). `latest` is the
+  time lechatchila; `until` is the outer limit.
 
 Where a time does not occur (far north, in the polar night, for instance), that `Zman` has no
 time and says why; nothing is made up. Other customs, such as lighting shortly after sunset as in
@@ -205,6 +213,14 @@ night says whether it is Shabbos and what its events are.
 `previous` is the month before `month`, with its `latest` times and `closed` (the later of them):
 once this month's window has closed and `month` has moved on to the next, it still says when the
 last one closed.
+
+Luach has no default pairing of the earliest and the latest time. If you want one, pass
+`kiddushLevanaCustom: 'ashkenazi'` (three days from the molad with half the month) or
+`'sephardi'` (seven days with fifteen days): `k.chosen` is then `{ custom, earliest, latest }`, the
+very objects in `k.earliest` and `k.latest`, and `k.chosen` is `null` when you pass none. All four
+times are returned either way. With a custom chosen, `month` turns over at the chosen latest time
+instead of the later of the two. The grouping is Luach's own, not a source's, and not a ruling:
+ask your rav. `nowInfo` carries it as `kiddushLevana.chosen` and `settings.kiddushLevanaCustom`.
 
 ## The part of the day: `dayPartAt`
 
@@ -300,6 +316,11 @@ A shown `time` is rounded, down for a start (`begins`), so it can be up to a min
 instant. A caller comparing with the clock should compare with `exact`, as `inProgress` does.
 Compare with `=== true`, `=== false` and `=== null`: a plain `if (run.inProgress)` treats "Luach has
 no time here" as "not Shabbos". The same holds for `fastAt`'s `inProgress`.
+
+Which Shabbos or Yom Tov is it now? `run.days` lists the days of the run, each with its `events` (the
+festival, `shabbos`): the day in force at the instant is the one whose date is `hebrewDateSpanAt(instant, place).date`
+(the Hebrew date turns at sunset, so after sunset it is the next day of the run). The `kinds` say what the run holds, and
+`melachaEnds` on the day view (see [Outputs](./outputs.md)) gives the end of the run for a day.
 
 It does not say what is said or not said on these days, or what may be prepared from one day for
 the next. Israel or the diaspora is chosen as in `isMelachaForbiddenAt`. Past 29 Elul 9999 a run

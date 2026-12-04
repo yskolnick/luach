@@ -58,6 +58,11 @@ Mishna Berura 55:43) or Adar II with `adarI: 'magen-avraham'` (Magen Avraham 55:
 birthday whose day is missing (30 Adar I in a common year) is the 1st of the next month,
 1 Nisan (Magen Avraham 55:10; Mishna Berura 55:45).
 
+`anniversary` throws a `RangeError` for a date that does not exist (30 Cheshvan in a year with 29)
+or a year outside 1–9999. For a date a person typed, `tryAnniversary` takes the same arguments and
+gives `{ ok: true, date }`, or `{ ok: false, reason, message }` with `reason` `'invalid-original-date'`
+or `'year-out-of-range'`; it never throws for those.
+
 ### Cases for a yahrzeit
 
 - **30 Adar I, in a year with one Adar.** The yahrzeit of 30 Adar I of a leap year is on 30 Shevat

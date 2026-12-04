@@ -48,7 +48,17 @@ export interface ZmanimOptions extends HolidayOptions, ZmanimSettings {
    * nightfall and the end of Shabbos or Yom Tov) or `'tzeis'` (nightfall alone). A default, not a ruling.
    */
   readonly omerFrom?: 'tzeis' | 'holy-day-ends';
+  /**
+   * Which earliest and latest Kiddush Levana times to pair (`kiddushLevanaAt`, `nowInfo`): `'ashkenazi'`
+   * pairs three days from the molad with half the month; `'sephardi'` pairs seven days with fifteen days.
+   * The pairing is Luach's own grouping, not a source's, and not a ruling: ask your rav. Left out, nothing
+   * is paired and there is no default; every opinion's time is returned either way.
+   */
+  readonly kiddushLevanaCustom?: KiddushLevanaCustom;
 }
+
+/** A pairing of the earliest and the latest Kiddush Levana time, by community (see `ZmanimOptions.kiddushLevanaCustom`). */
+export type KiddushLevanaCustom = 'ashkenazi' | 'sephardi';
 
 /** Throws a RangeError for a `secondNightCandles` that is not a nightfall zman. */
 function checkSecondNightCandles(v: unknown): void {
@@ -129,11 +139,11 @@ export function fastTimesWith(date: HebrewDate, location: GeoLocation, options: 
     // The fast's start is a deadline for eating, so it is rounded down.
     const a = day.get(z.opinions.fastBegins);
     const def = zmanDefinition('fast-begins')!;
-    begins = day.labelled('fast-begins', z.opinions.fastBegins, `${def.opinion} (${a.opinion})`, `${def.source}; ${a.source}`);
+    begins = day.labelled('fast-begins', z.opinions.fastBegins, `${def.opinion}; ${a.opinion}`, `${def.source}; ${a.source}`);
   }
   const e = day.get(z.opinions.fastEnds);
   const def = zmanDefinition('fast-ends')!;
-  const ends = day.labelled('fast-ends', z.opinions.fastEnds, `${def.opinion} (${e.opinion})`, `${def.source}; ${e.source}`);
+  const ends = day.labelled('fast-ends', z.opinions.fastEnds, `${def.opinion}; ${e.opinion}`, `${def.source}; ${e.source}`);
   return { fast, begins, ends, beginsEvening: fast.flags.fast === 'major' };
 }
 

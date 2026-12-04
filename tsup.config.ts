@@ -16,14 +16,14 @@ export default defineConfig([
     entry: ['src/**/*.ts'],
     format: ['esm'],
     bundle: false,
-    dts: { entry: { index: 'src/index.ts', 'places-full': 'src/places/full.ts', places: 'src/places/index.ts', learning: 'src/learning/index.ts', dailies: 'src/dailies/index.ts' }, compilerOptions: { stripInternal: true } },
+    dts: { entry: { index: 'src/index.ts', 'places-full': 'src/places/full.ts', places: 'src/places/index.ts', learning: 'src/learning/index.ts', dailies: 'src/dailies/index.ts', readings: 'src/readings/index.ts' }, compilerOptions: { stripInternal: true } },
     sourcemap: false,
     clean: true,
     target: 'es2019',
   },
   {
     // CommonJS: one bundled file per entry.
-    entry: { index: 'src/index.ts', 'places-full': 'src/places/full.ts', places: 'src/places/index.ts', learning: 'src/learning/index.ts', dailies: 'src/dailies/index.ts' },
+    entry: { index: 'src/index.ts', 'places-full': 'src/places/full.ts', places: 'src/places/index.ts', learning: 'src/learning/index.ts', dailies: 'src/dailies/index.ts', readings: 'src/readings/index.ts' },
     format: ['cjs'],
     esbuildPlugins: [sharedCityData],
     dts: { compilerOptions: { stripInternal: true } },

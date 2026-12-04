@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/now.schema.json",
+  "$id": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/now.schema.json",
   "title": "Luach now",
   "description": "Everything true at one instant at one place, as returned by nowInfo() in the luach package. Instants are ISO 8601 UTC; civil dates are YYYY-MM-DD on the place's clock. Zmans, events and Hebrew dates have one shape each (see $defs). Every zman names its opinion and source; defaults are not rulings. Ask your rav. Fields may be added in later versions; a reader should ignore fields it does not know.",
   "type": "object",
@@ -12,12 +12,14 @@
     "clock",
     "hebrewDate",
     "day",
+    "hebrewDay",
     "settings",
     "validUntil",
     "melacha",
     "fast",
     "night",
     "nextNight",
+    "recent",
     "upcoming",
     "nextZman",
     "kiddushLevana"
@@ -257,6 +259,19 @@
           "minimum": 0,
           "maximum": 8
         },
+        "nightObservance": {
+          "enum": [
+            "megillah",
+            "eicha"
+          ],
+          "description": "What is read at the night that begins the event's day: the Megillah (Purim, on the Purim the place keeps) or Eicha (Tisha B'Av). Absent otherwise: Tu B'Shvat's day also begins at sunset but has none."
+        },
+        "audience": {
+          "enum": [
+            "firstborn"
+          ],
+          "description": "Who the event is for where it is not everyone: firstborn (Taanis Bechoros). Absent otherwise."
+        },
         "moved": {
           "type": "boolean"
         },
@@ -333,6 +348,8 @@
       "type": "object",
       "required": [
         "hebrewDate",
+        "evening",
+        "follows",
         "sunset",
         "tzeis",
         "alos",
@@ -346,6 +363,14 @@
         "hebrewDate": {
           "$ref": "#/$defs/hebrewDate",
           "description": "The Hebrew date this night begins: the night is the evening before its daytime."
+        },
+        "evening": {
+          "type": "string",
+          "description": "The civil date (YYYY-MM-DD) of the evening on which the night begins: the day before hebrewDate's civil date."
+        },
+        "follows": {
+          "$ref": "#/$defs/hebrewDate",
+          "description": "The Hebrew date whose daytime this night follows: the day before hebrewDate. The candlesTonight of an event on that day is this night's chanukahLights."
         },
         "sunset": {
           "$ref": "#/$defs/zman",
@@ -404,6 +429,8 @@
                 "customs",
                 "earliest",
                 "before",
+                "latest",
+                "burnsUntil",
                 "until"
               ],
               "properties": {
@@ -486,9 +513,17 @@
                   ],
                   "description": "Erev Shabbos: the Shabbos candle lighting, which the Chanukah lights come before; otherwise null. Where the caller's plag falls after it, both times are given as they are."
                 },
+                "latest": {
+                  "$ref": "#/$defs/zman",
+                  "description": "The latest time to light lechatchila: half an hour after the earliest time of the custom in force (Shulchan Aruch OC 672:2), on a weeknight, or half an hour after Shabbos ends on Motzaei Shabbos. No time (reason not-applicable-today) on Erev Shabbos, which has no clock cutoff. A default, not a ruling."
+                },
+                "burnsUntil": {
+                  "$ref": "#/$defs/zman",
+                  "description": "Until when the lights should burn: half an hour after nightfall by the caller's tzeis opinion (Mishna Berura 672:1, 679:2), on every evening of Chanukah."
+                },
                 "until": {
                   "$ref": "#/$defs/zman",
-                  "description": "Dawn of the morning after (the alos opinion): the lights may be lit all night, until dawn (Rema OC 672:2; Mishna Berura 672:11, with the berachah while the household is awake). The proper time is about half an hour from the earliest time (Shulchan Aruch OC 672:2), which Luach does not turn into a clock time."
+                  "description": "Dawn of the morning after (the alos opinion): the lights may be lit all night, until dawn (Rema OC 672:2; Mishna Berura 672:11, with the berachah while the household is awake). Lechatchila the lights are lit by latest."
                 }
               },
               "description": "When to light the Chanukah lights this evening, by custom, composed of times Luach already computes. Luach rules on no custom: when none is chosen it follows nightfall as a default."
@@ -501,12 +536,43 @@
         }
       },
       "description": "A night: the evening that begins a Hebrew date, with its times and what is counted and lit on it. When a night ends (at dawn or at sunrise) is the reader's choice: the times are given to compare."
+    },
+    "tefilla": {
+      "type": "object",
+      "required": [
+        "tachanun",
+        "hallel",
+        "yaalehVyavo",
+        "alHanissim",
+        "mizmorLesodah"
+      ],
+      "properties": {
+        "tachanun": {
+          "type": "boolean"
+        },
+        "hallel": {
+          "enum": [
+            "full",
+            "half",
+            null
+          ]
+        },
+        "yaalehVyavo": {
+          "type": "boolean"
+        },
+        "alHanissim": {
+          "type": "boolean"
+        },
+        "mizmorLesodah": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/now.schema.json",
+      "const": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/now.schema.json",
       "description": "The $id of this schema."
     },
     "instant": {
@@ -627,8 +693,24 @@
       "description": "The Hebrew date now, by the dayBoundary opinion (a default of sunset, not a ruling), and the times that began and end it. Between sunset and nightfall the halachic date is in doubt."
     },
     "day": {
-      "$ref": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/day.schema.json",
+      "$ref": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/day.schema.json",
       "description": "The whole day view (schema/day.schema.json) of the place's civil day, clock.date: today's zmanim, tonight's candle lighting and havdala, today's fast, as a luach page shows them for today. It is not the Hebrew date now, which changes at sunset: for that use hebrewDate, night and nextNight. After local midnight it is the new civil day, which may not hold the havdala of a run that ended after midnight or the end of a fast: use melacha.ends and fast.ends, which are always those of the run and the fast in the document. Its candleLighting, havdala and shabbosEnds are that day's evening; melacha.begins and melacha.ends are those of the run, which may be days apart. Its omer is the count of the civil day's date. When opinions are given, its zmanim lists the user's own time for each part of the day (Zmanim.order); otherwise a common set."
+    },
+    "hebrewDay": {
+      "type": "object",
+      "required": [
+        "hebrewDate",
+        "tefilla"
+      ],
+      "properties": {
+        "hebrewDate": {
+          "$ref": "#/$defs/hebrewDate"
+        },
+        "tefilla": {
+          "$ref": "#/$defs/tefilla"
+        }
+      },
+      "description": "The Hebrew date now and its tefilla view (what tefillaOn gives for that date): unlike day.tefilla, which is the civil day's, it changes with the Hebrew date, so Al hanissim is listed from the night of Purim."
     },
     "settings": {
       "type": "object",
@@ -640,7 +722,8 @@
         "highLatitudeFallback",
         "useElevation",
         "chanukahLighting",
-        "chanukahLightingIsDefault"
+        "chanukahLightingIsDefault",
+        "kiddushLevanaCustom"
       ],
       "properties": {
         "opinions": {
@@ -708,6 +791,20 @@
         "chanukahLightingIsDefault": {
           "type": "boolean",
           "description": "True when the caller chose no Chanukah lighting custom, so chanukahLighting is Luach's default (nightfall); a default, not a ruling."
+        },
+        "kiddushLevanaCustom": {
+          "anyOf": [
+            {
+              "enum": [
+                "ashkenazi",
+                "sephardi"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The pairing of the Kiddush Levana times the caller chose, or null: Luach has no default pairing. The grouping is Luach's own, not a ruling."
         }
       },
       "description": "What the answers in this document follow, so a consumer can show it. These are Luach defaults unless the caller chose; defaults are not rulings."
@@ -871,6 +968,26 @@
       "$ref": "#/$defs/night",
       "description": "The night after night: the coming night once the date has rolled over; the night that begins this evening during the day. What is counted tonight is nextNight until the date rolls over, then night. nextNight.chanukahLights is the candlesTonight of the Chanukah event of the Hebrew date now, hebrewDate (null where that is 0 or absent)."
     },
+    "recent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "zman",
+          "hebrewDate"
+        ],
+        "properties": {
+          "zman": {
+            "$ref": "#/$defs/zman"
+          },
+          "hebrewDate": {
+            "$ref": "#/$defs/hebrewDate",
+            "description": "The Hebrew date whose day view gives the time."
+          }
+        }
+      },
+      "description": "Every calendar time in the 24 hours up to and including the instant, in time order (candle lighting, havdala or the end of Shabbos, a fast's start and end): what has just happened, such as the candle lighting of a Shabbos in progress. With upcoming, which starts after the instant, each such time is in one of the two."
+    },
     "upcoming": {
       "type": "array",
       "items": {
@@ -910,6 +1027,7 @@
         "molad",
         "earliest",
         "latest",
+        "chosen",
         "previous"
       ],
       "properties": {
@@ -955,6 +1073,36 @@
               "$ref": "#/$defs/kiddushLevanaTime"
             }
           }
+        },
+        "chosen": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "custom",
+                "earliest",
+                "latest"
+              ],
+              "properties": {
+                "custom": {
+                  "enum": [
+                    "ashkenazi",
+                    "sephardi"
+                  ]
+                },
+                "earliest": {
+                  "$ref": "#/$defs/kiddushLevanaTime"
+                },
+                "latest": {
+                  "$ref": "#/$defs/kiddushLevanaTime"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The earliest and the latest the kiddushLevanaCustom option pairs: ashkenazi three days with the half-month, sephardi seven days with fifteen days. Null when no custom is given. The grouping is Luach's own, not a source's and not a ruling; all four times above are returned either way."
         },
         "previous": {
           "description": "The month before month, and when its window closed (the later of its latest times).",

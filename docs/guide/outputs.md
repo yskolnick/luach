@@ -15,7 +15,7 @@
 `dayInfo(date, options)` returns a plain JSON object with everything about the day: Hebrew
 date, events, parsha and haftara, Omer, tefilla changes, learning (when you pass it, see below),
 and (with a `location`) zmanim, candle lighting, havdala and fast times. Its shape is described by a
-[JSON Schema](https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/day.schema.json),
+[JSON Schema](https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/day.schema.json),
 which ships in the package as `luach/schema/day.schema.json`; each object's `$schema` is that
 URL (`DAY_INFO_SCHEMA_ID`).
 
@@ -55,6 +55,13 @@ Each event has `begins`: `'sunset'` (the evening before, as every Hebrew day beg
 begins with the Megillah at night) or `'dawn'` for a minor fast. Rosh Chodesh, Shabbos Mevorchim
 and Yom Kippur Katan also carry `month` and `monthYear`, the month concerned.
 
+`begins: 'sunset'` is true of every event that is not a minor fast, so it does not say which nights
+have a reading. `nightObservance` does: `'megillah'` on the Purim the place keeps (14 Adar; 15 Adar for
+a walled city; none in a Purim Meshulash year, when the Megillah is read by day on Friday) and
+`'eicha'` on Tisha B'Av, including when it is moved to Sunday. It is absent on every other event,
+Tu B'Shvat included. It is a label from the sources (Shulchan Aruch OC 687:1 and 559:2), not a
+ruling.
+
 Candle lighting is the usual time before sunset when Shabbos or Yom Tov begins, including a
 Yom Tov that falls on Friday (Shabbos begins at sunset, Shulchan Aruch OC 261:2); it is after
 nightfall (`candle-lighting-second-night`) only when a Yom Tov night follows Shabbos or Yom
@@ -64,6 +71,27 @@ after saying "Baruch HaMavdil bein kodesh lechol"; Mishnah Berurah 556:2) and
 `fastBeginsTonight` (sunset); the Sunday's `havdala` is over a cup when the fast ends
 (`havdala-after-fast`, Shulchan Aruch OC 556:1). `fastBeginsTonight` is also set on the eve
 of Yom Kippur and of Tisha B'Av.
+
+When Shabbos runs into Yom Tov, or Yom Tov into Shabbos, `havdala` is null on every day of the run
+but the last, because melacha stays forbidden. `melachaEnds` is the end of the whole run, the same
+on each of its days and on its eve: the last day's `havdala` (or `shabbosEnds`), with its opinion and
+source. It is null on any other day and without a location. To ask which run is in force at an
+instant, with its days, kinds and end, use `melachaRunAt` (see [At this instant](./at-this-instant.md)).
+
+An event for some people only carries `audience`: `'firstborn'` on Taanis Bechoros (Rema OC 470),
+absent on the rest. `primaryEvent` is the id of the event to name the day by (the first of
+`events`, Yom Tov first), or null. It is not always the day that begins tonight: on Erev Pesach it is
+the firstborns' fast. `comingDay` is that day: the Hebrew date that begins this evening, its civil
+date and its `primaryEvent` (Pesach, on Erev Pesach).
+
+### Which evening is "tonight"
+
+A Hebrew date begins at the evening before its daytime. So `nightOf(D)` is the night that *begins* D:
+its `evening` is the civil date before D's, and `follows` is the Hebrew day before D. An event's
+`candlesTonight` on day D is the other way round: the lights of the evening that *follows* D, which is
+`nightOf(D.next())` (`chanukahLights`). On the night of 25 Kislev (`follows` 24 Kislev) one light is
+lit; the event of 25 Kislev says 2, for the evening after it. In `nowInfo`, `night` and `nextNight`
+carry `evening` and `follows` too.
 
 ## Everything at an instant: `nowInfo`
 
@@ -91,9 +119,9 @@ The instant is a `Date`; over HTTP or on the command line it is an ISO 8601 stri
 offset (`Z` or `+hh:mm`), because a string without one would be read in the server's or the
 computer's zone. `options` are the zmanim options (`opinions`, `candleLightingMinutes`, `israel`, the holiday
 options, …) and `locale` for the names; the default locale is Hebrew, as in `dayInfo`. The shape is
-described by a [JSON Schema](https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/now.schema.json),
+described by a [JSON Schema](https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/now.schema.json),
 which ships as `luach/schema/now.schema.json`; the `day` part is the
-[day schema](https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/day.schema.json), which a
+[day schema](https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/day.schema.json), which a
 validator needs alongside it. Every zman, event and Hebrew date in the document has one shape, and
 every zman names its opinion and source.
 
@@ -127,6 +155,7 @@ and custom were in force.
 | Until when the document is good: ask again at this instant | `validUntil` |
 | What is counted and lit: the night in progress, and the coming night | `night`, `nextNight`: `hebrewDate`, `sunset`, `tzeis`, `alos`, `sunrise`, `omer`, `chanukahLights`, `chanukahLighting` |
 | What comes next, in order, for a countdown or timeline | `upcoming[]`: `zman`, `hebrewDate` |
+| What has just happened (the candle lighting of a Shabbos in progress) | `recent[]`: the same, for the 24 hours up to the instant |
 | The next zman of the day, by the user's opinions (by the exact time) | `nextZman` |
 | Kiddush Levana: the month, the molad, four named times | `kiddushLevana` |
 | The place, and Israel or the diaspora | `location`, `israel` |
@@ -158,8 +187,9 @@ is a choice; the document gives the instants and the reader compares them.
   outside Chanukah (when `chanukahLights` is `null`). Otherwise it has `lights`, `evening`
   (`weekday`, `erev-shabbos` or `motzaei-shabbos`), `custom` (the custom in force, `sunset` or
   `tzeis`), `isDefault`, `customs` (each with an `id`, `sunset` or `tzeis`, the `earliest` time,
-  and its `opinion` and `source`), `earliest`, `before` and `until`. `earliest` is the time of the
-  custom in force. When you set none, nightfall is Luach's default (`custom` is `tzeis` and
+  and its `opinion` and `source`), `earliest`, `before`, `latest`, `burnsUntil` and `until`. `earliest` is the time of the
+  custom in force; `latest` is half an hour after it on a weekday, and after Shabbos ends on Motzaei Shabbos
+  (no time on Erev Shabbos); `burnsUntil` is half an hour after nightfall. When you set none, nightfall is Luach's default (`custom` is `tzeis` and
   `isDefault` is `true`; `settings.chanukahLighting` and `settings.chanukahLightingIsDefault` say
   the same), a default and not a ruling; `customs` lists both either way.
   On Erev Shabbos `earliest` is plag hamincha and `before` the Shabbos candle lighting; on Motzaei
@@ -167,15 +197,21 @@ is a choice; the document gives the instants and the reader compares them.
   [At this instant](./at-this-instant.md).
 - **`upcoming` is every calendar time after the instant, to the end of the seventh civil day after
   it.** Seven days always hold the next Shabbos. It contains `melacha.begins` and `melacha.ends`
-  when they fall in that span, and the fast's `begins` and `ends` likewise.
+  when they fall in that span, and the fast's `begins` and `ends` likewise. A time that has passed
+  is not in it: `recent` holds the calendar times of the 24 hours up to the instant, so the candle
+  lighting of a Shabbos in progress is there. Each time is in one of the two, in the order of
+  its exact time.
 - The Hebrew date's own times are `hebrewDate.begins` and `hebrewDate.ends`.
+- **`day.tefilla` is the civil day's; `hebrewDay.tefilla` follows the Hebrew date now.** After
+  nightfall on the eve of Purim or Chanukah, `hebrewDay.tefilla.alHanissim` is already true (Maariv),
+  while `day.tefilla` still describes the civil day. Read `hebrewDay.hebrewDate` for the date it is for.
 - **After local midnight `day` is the new civil day.** It may not hold the havdala of a run that
   ended after midnight (far north in summer) or the end of a fast that runs past it. The ends of
   the run and of the fast in the document are always `melacha.ends` and `fast.ends`: use them, not
   `day.havdala` or `day.fast`, for "until when".
 - **`validUntil`** is the earliest instant after `instant` at which anything in the document
   changes: the exact times of `melacha.begins` and `ends`, `fast.begins` and `ends`,
-  `hebrewDate.ends`, `nextZman`, the first of `upcoming`, the sunset of the run's last day, the turn
+  `hebrewDate.ends`, `nextZman`, the first of `upcoming`, the oldest of `recent` leaving its 24 hours, the sunset of the run's last day, the turn
   of the Kiddush Levana month, and the start of the next civil day. A sensor, a widget timeline or a cache asks again then.
 - **A zman's `local` is the wall-clock time only** (HH:MM, no date). A time can fall on another
   civil day than the one asked about (a fast that ends at 00:04, candles after midnight far north),
@@ -237,6 +273,12 @@ settings (candle lighting, havdala, and any `zmanim` you add) ends in a short ta
 times, the havdala and fast-end opinions: `5787-7-1-candles-51341d64@luach`. Two feeds for
 different places or opinions therefore do not replace each other's events, and the same inputs
 give the same UID every time. Holidays, the parsha and learning have no tag.
+
+With a place, the file also has the time each fast begins and ends (`fasts: false` leaves them out),
+each evening's Chanukah lighting (by `chanukahLighting`, `'tzeis'` by default; it goes with
+`candleLighting`), and the second night of Yom Tov as its own "Candle lighting (second night)" event,
+which also carries the category `candle-lighting-second-night`. Each timed event's description names its
+opinion and source; the library calculates and does not rule.
 
 ## Command line
 

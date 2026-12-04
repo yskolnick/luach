@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/day.schema.json",
+  "$id": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/day.schema.json",
   "title": "Luach day",
   "description": "Everything about one day, as returned by dayInfo() in the luach package. Times are ISO 8601 UTC instants with a local HH:MM in the location's zone. Every zman names its opinion and source; defaults are not rulings. Fields may be added in later versions; a reader should ignore fields it does not know.",
   "type": "object",
@@ -17,10 +17,13 @@
     "melachaForbidden",
     "fastKind",
     "followedBy",
+    "primaryEvent",
+    "comingDay",
     "eruvTavshilin",
     "erev",
     "parsha",
     "haftara",
+    "readings",
     "omer",
     "tefilla",
     "learning",
@@ -30,6 +33,7 @@
     "candleLighting",
     "havdala",
     "shabbosEnds",
+    "melachaEnds",
     "fast",
     "fastBeginsTonight"
   ],
@@ -282,7 +286,7 @@
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.5/schema/day.schema.json",
+      "const": "https://raw.githubusercontent.com/yskolnick/luach/v0.5.6/schema/day.schema.json",
       "description": "The $id of this schema."
     },
     "date": {
@@ -366,9 +370,23 @@
             "type": "integer"
           },
           "candlesTonight": {
+            "description": "Chanukah: the candles lit on the evening that follows this day (the night that begins the next Hebrew date); 0 after the last night.",
             "type": "integer",
             "minimum": 0,
             "maximum": 8
+          },
+          "nightObservance": {
+            "enum": [
+              "megillah",
+              "eicha"
+            ],
+            "description": "What is read at the night that begins the event's day: the Megillah (Purim, on the Purim the place keeps) or Eicha (Tisha B'Av). Absent otherwise: Tu B'Shvat's day also begins at sunset but has none."
+          },
+          "audience": {
+            "enum": [
+              "firstborn"
+            ],
+            "description": "Who the event is for where it is not everyone: firstborn (Taanis Bechoros). Absent otherwise."
           },
           "moved": {
             "type": "boolean"
@@ -416,6 +434,43 @@
           "yom-kippur"
         ]
       }
+    },
+    "primaryEvent": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the event to name the day by: the first of events (Yom Tov first); null on a day with no event. On Erev Pesach it is the firstborns' fast; comingDay says Pesach."
+    },
+    "comingDay": {
+      "description": "The Hebrew date that begins this evening and its primary event; null on 29 Elul 9999, the last supported day.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "date",
+            "hebrewDate",
+            "primaryEvent"
+          ],
+          "properties": {
+            "date": {
+              "type": "string"
+            },
+            "hebrewDate": {
+              "$ref": "#/properties/hebrewDate"
+            },
+            "primaryEvent": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "eruvTavshilin": {
       "type": "boolean",
@@ -498,6 +553,41 @@
           ]
         }
       }
+    },
+    "readings": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "scrolls",
+            "aliyos",
+            "kinds"
+          ],
+          "properties": {
+            "scrolls": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The number of Sifrei Torah taken out at Shacharis."
+            },
+            "aliyos": {
+              "type": "integer",
+              "minimum": 3,
+              "description": "The least number of aliyos, not counting the maftir."
+            },
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The occasions (event ids, shabbos, monday-thursday) that decide the reading, in order of precedence."
+            }
+          }
+        }
+      ],
+      "description": "The Sifrei Torah and aliyos of the day. It is included only when the caller passes the readings plug-in: dayInfo(date, { readings: dayReadings }), with dayReadings from 'luach/readings'; the full readings, with their sources, are torahReadingOn in 'luach/readings'. Null without the plug-in, and null on a day with no reading."
     },
     "omer": {
       "type": [
@@ -716,6 +806,17 @@
     },
     "shabbosEnds": {
       "description": "When Shabbos ends on a Shabbos whose havdala is deferred (Tisha B'Av postponed to Sunday); not havdala. Otherwise null.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/zman"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "melachaEnds": {
+      "description": "When the run of Shabbos and Yom Tov that this day belongs to ends, or that begins tonight (on its eve): the end of the run's last day. Null on any other day, and without a location.",
       "oneOf": [
         {
           "$ref": "#/$defs/zman"

@@ -41,7 +41,14 @@ export type TermKey =
   | 'sukkos'
   | 'pesach'
   | 'shavuos'
-  | 'chanukah';
+  | 'chanukah'
+  | 'tachanun'
+  | 'hallel'
+  | 'hallel-half'
+  | 'yaaleh-veyavo'
+  | 'al-hanissim'
+  | 'mizmor-lesodah'
+  | 'kiddush-levana';
 
 /**
  * The everyday word `key` in `locale` (default `he`).

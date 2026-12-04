@@ -27,11 +27,11 @@ import { israelFor } from '../places/israel.js';
 import { eveningOf } from './evening.js';
 import { shkiahOf } from '../zmanim/day.js';
 import { checkLocation } from '../zmanim/calendar.js';
-import { fastTimes, zmanimFor, type ChanukahCustom, type ZmanimOptions } from '../zmanim/day.js';
+import { fastTimes, zmanimFor, type ChanukahCustom, type KiddushLevanaCustom, type ZmanimOptions } from '../zmanim/day.js';
 import type { ZmanId } from '../zmanim/opinions.js';
 import type { DaySlot, Role, Zmanim, ZmanimDay } from '../zmanim/zmanim.js';
 import type { DayLocation } from '../zmanim/day-location.js';
-import type { Zman } from '../zmanim/zman.js';
+import { roundToLocalMinute, Zman, type ZmanKind } from '../zmanim/zman.js';
 import { hebrewDateArg, instantArg } from '../calendar/date-input.js';
 
 /** A civil date as a day number, for comparing and counting days. */
@@ -153,6 +153,19 @@ export function fastAt(instant: Date, location: DayLocation, options: ZmanimOpti
 export interface Night {
   /** The Hebrew date the night begins. Its daytime is `date.toCivil()`; its evening is the civil day before. */
   readonly date: HebrewDate;
+  /**
+   * The civil date of the evening on which the night begins: the day before `date.toCivil()`. The
+   * night belongs to `date` and is dark on `evening`'s evening: Chanukah's first night, `date` 25
+   * Kislev, has the evening of 24 Kislev's civil date.
+   */
+  readonly evening: CivilDate;
+  /**
+   * The Hebrew date whose daytime this night follows: `date.prev()`. A night follows a day and begins
+   * the next, so "tonight" at an hour of the daytime of D is the night of `D.next()`, with `follows`
+   * D. An event's `candlesTonight` on day D is the lights of this night (`chanukahLights`), the one
+   * that follows D.
+   */
+  readonly follows: HebrewDate;
   /** The evening's sunset (the `sunset` opinion). */
   readonly sunset: Zman;
   /** The evening's nightfall (the `tzeis` opinion). */
@@ -225,9 +238,46 @@ export interface ChanukahLighting {
    * times are given as they are, and Luach decides nothing. Otherwise null.
    */
   readonly before: Zman | null;
+  /**
+   * The latest time to light lechatchila: half an hour after `earliest` (a fixed 30 minutes, from the earliest
+   * time of the custom in force, or from when Shabbos ends on Motzaei Shabbos; Shulchan Aruch OC 672:2, "about
+   * half an hour"). On Erev Shabbos there is no clock cutoff, the lights come before the Shabbos candles
+   * (`before`): a Zman with no time and `reason` `not-applicable-today`, its `opinion` saying why. After it the
+   * lights may still be lit until `until`. A default, not a ruling: ask your rav.
+   */
+  readonly latest: Zman;
+  /**
+   * How long the lights should burn: until half an hour after nightfall by the caller's `tzeis` opinion
+   * (Mishna Berura 672:1, 679:2), the amount of oil to put in; the same on a weeknight, on Erev Shabbos and on
+   * Motzaei Shabbos.
+   */
+  readonly burnsUntil: Zman;
   /** Dawn of the morning after (the `alos` opinion): the lights may be lit all night, until dawn (Rema OC 672:2; Mishna Berura 672:11, with the berachah while the household is awake). */
   readonly until: Zman;
 }
+
+/** A time a fixed number of minutes after `base`, rounded on the safe side for its kind as `base` is; no time (with the reason) where `base` has none. */
+function afterMinutes(base: Zman, minutes: number, id: string, kind: ZmanKind, opinion: string, source: string): Zman {
+  const exact = base.exact === null ? null : new Date(base.exact.getTime() + minutes * 60_000);
+  const direction = kind === 'earliest' ? 'up' : 'down';
+  const time = exact === null ? null : new Date(base.rounded === null ? exact.getTime() : roundToLocalMinute(exact.getTime(), direction, base.timeZone));
+  return new Zman({
+    id, time, exact, opinion, source,
+    rounded: base.rounded === null ? null : direction,
+    timeZone: base.timeZone, kind, slot: id,
+    ...(exact === null ? { reason: 'depends-on-missing-zman' as const } : {}),
+    countedFrom: { minutes, zman: base },
+  });
+}
+
+/** No time on this evening, and why. */
+function heldZman(like: Zman, id: string, kind: ZmanKind, opinion: string, source: string): Zman {
+  return new Zman({ id, time: null, exact: null, opinion, source, rounded: null, timeZone: like.timeZone, kind, slot: id, reason: 'not-applicable-today' });
+}
+
+const LATEST_SOURCE = 'Shulchan Aruch OC 672:2 ("about half an hour"), counted from the earliest time of the custom in force';
+const BURN_OPINION = 'Burn until half an hour after nightfall (Erev Shabbos too)';
+const BURN_SOURCE = 'Mishna Berura 672:1, 679:2';
 
 /** The custom a weekday evening follows when the caller chooses none. */
 const CHANUKAH_DEFAULT: ChanukahCustom = 'tzeis';
@@ -257,6 +307,8 @@ export function nightOf(date: HebrewDate, location: DayLocation, options: Zmanim
   const ends = e.shabbosEnds ?? (e.havdala?.id === 'havdala' ? e.havdala : null);
   return Object.freeze({
     date,
+    evening: eve.toCivil(),
+    follows: eve,
     sunset: evening.slot('sunset'),
     tzeis: evening.slot('tzeis'),
     alos: morning.slot('alos'),
@@ -318,11 +370,21 @@ function chanukahLightingOf(lights: number, eve: HebrewDate, evening: ZmanimDay,
   if (eve.isShabbos) {
     // Where the end of Shabbos has no time, the havdala slot says why.
     const earliest = ends ?? evening.slot('havdala');
-    return Object.freeze({ lights, evening: 'motzaei-shabbos', custom, isDefault, customs: both(earliest, MOTZAEI_SHABBOS_CUSTOM), earliest, before: null, until });
+    return Object.freeze({
+      lights, evening: 'motzaei-shabbos', custom, isDefault, customs: both(earliest, MOTZAEI_SHABBOS_CUSTOM), earliest, before: null,
+      latest: afterMinutes(earliest, 30, 'chanukah-latest', 'deadline', 'Lechatchila: half an hour from when Shabbos ends (after it the lights may still be lit until dawn, `until`)', LATEST_SOURCE),
+      burnsUntil: afterMinutes(evening.slot('tzeis'), 30, 'chanukah-burns-until', 'earliest', BURN_OPINION, BURN_SOURCE),
+      until,
+    });
   }
   if (eve.next().isShabbos) {
     const earliest = evening.slot('plag');
-    return Object.freeze({ lights, evening: 'erev-shabbos', custom, isDefault, customs: both(earliest, EREV_SHABBOS_CUSTOM), earliest, before: candles ?? evening.get('candle-lighting'), until });
+    return Object.freeze({
+      lights, evening: 'erev-shabbos', custom, isDefault, customs: both(earliest, EREV_SHABBOS_CUSTOM), earliest, before: candles ?? evening.get('candle-lighting'),
+      latest: heldZman(earliest, 'chanukah-latest', 'deadline', 'No clock cutoff on Erev Shabbos: the lights come before the Shabbos candles', 'Shulchan Aruch OC 679:1; Mishna Berura 679:1'),
+      burnsUntil: afterMinutes(evening.slot('tzeis'), 30, 'chanukah-burns-until', 'earliest', BURN_OPINION, BURN_SOURCE),
+      until,
+    });
   }
   const sunset = evening.slot('sunset');
   const tzeis = evening.slot('tzeis');
@@ -330,7 +392,13 @@ function chanukahLightingOf(lights: number, eve: HebrewDate, evening: ZmanimDay,
     Object.freeze({ id: 'sunset' as const, earliest: sunset, ...SUNSET_CUSTOM }),
     Object.freeze({ id: 'tzeis' as const, earliest: tzeis, ...TZEIS_CUSTOM }),
   ]);
-  return Object.freeze({ lights, evening: 'weekday', custom, isDefault, customs, earliest: custom === 'sunset' ? sunset : tzeis, before: null, until });
+  const earliest = custom === 'sunset' ? sunset : tzeis;
+  return Object.freeze({
+    lights, evening: 'weekday', custom, isDefault, customs, earliest, before: null,
+    latest: afterMinutes(earliest, 30, 'chanukah-latest', 'deadline', 'Lechatchila: half an hour from the earliest time of the custom in force (after it the lights may still be lit until dawn, `until`)', LATEST_SOURCE),
+    burnsUntil: afterMinutes(tzeis, 30, 'chanukah-burns-until', 'earliest', BURN_OPINION, BURN_SOURCE),
+    until,
+  });
 }
 
 /** Kiddush Levana for one month at a place (see {@link kiddushLevanaAt}). */
@@ -342,6 +410,13 @@ export interface KiddushLevanaAt {
   /** As {@link kiddushLevana}: every opinion it has, none chosen. */
   readonly earliest: { readonly threeDays: KiddushLevanaTime; readonly sevenDays: KiddushLevanaTime };
   readonly latest: { readonly halfMonth: KiddushLevanaTime; readonly fifteenDays: KiddushLevanaTime };
+  /**
+   * The earliest and the latest the caller's `kiddushLevanaCustom` pairs: `'ashkenazi'` three days with the
+   * half-month, `'sephardi'` seven days with fifteen days (the very objects in `earliest` and `latest`). Null
+   * when no custom is given: Luach has no default pairing. The grouping is Luach's own, not a source's, and
+   * not a ruling: ask your rav.
+   */
+  readonly chosen: { readonly custom: KiddushLevanaCustom; readonly earliest: KiddushLevanaTime; readonly latest: KiddushLevanaTime } | null;
   /**
    * Every night, as {@link nightOf} gives it, whose span from sunset to sunrise overlaps the span
    * from the earliest of the earliest times to the latest of the latest. Where a night's sunset or
@@ -372,7 +447,9 @@ export function kiddushLevanaAt(instant: Date, location: DayLocation, options: Z
   let year = here.year;
   let month: number = here.month;
   let k = kiddushLevana(year, month);
-  const latestOf = (x: typeof k) => Math.max(x.latest.halfMonth.time.getTime(), x.latest.fifteenDays.time.getTime());
+  // The window closes at the chosen custom's latest; with none chosen, at the later of the opinions.
+  const custom = options.kiddushLevanaCustom;
+  const latestOf = (x: typeof k) => custom === 'ashkenazi' ? x.latest.halfMonth.time.getTime() : custom === 'sephardi' ? x.latest.fifteenDays.time.getTime() : Math.max(x.latest.halfMonth.time.getTime(), x.latest.fifteenDays.time.getTime());
   // The current month's window has closed at its latest time (the later of the opinions, which
   // are all that Luach has): the next month's is the one to prepare. The first of the next month
   // is a month's length on from the first of this one; past 29 Elul 9999 that is out of range.
@@ -402,12 +479,15 @@ export function kiddushLevanaAt(instant: Date, location: DayLocation, options: Z
     const end = night.sunrise.exact?.getTime() ?? zonedInstant(daysToCivil(dayNumber(day) + 1), tz).getTime();
     if (start < hi && end > lo) nights.push(night);
   }
+  const earliest = Object.freeze({ threeDays: Object.freeze(k.earliest.threeDays), sevenDays: Object.freeze(k.earliest.sevenDays) });
+  const latest = Object.freeze({ halfMonth: Object.freeze(k.latest.halfMonth), fifteenDays: Object.freeze(k.latest.fifteenDays) });
   return Object.freeze({
     year,
     month,
     molad: moladInstant(year, month),
-    earliest: Object.freeze({ threeDays: Object.freeze(k.earliest.threeDays), sevenDays: Object.freeze(k.earliest.sevenDays) }),
-    latest: Object.freeze({ halfMonth: Object.freeze(k.latest.halfMonth), fifteenDays: Object.freeze(k.latest.fifteenDays) }),
+    earliest,
+    latest,
+    chosen: custom === 'ashkenazi' ? Object.freeze({ custom, earliest: earliest.threeDays, latest: latest.halfMonth }) : custom === 'sephardi' ? Object.freeze({ custom, earliest: earliest.sevenDays, latest: latest.fifteenDays }) : null,
     nights: Object.freeze(nights),
     previous: previousMonth(year, month),
   });

@@ -7,7 +7,7 @@
 // Plain literals, and functions for the lists built from them, so that a list nobody imports is dropped from a bundle.
 export const HOLIDAY_KEYS: readonly string[] = ['israel', 'modernIsraeli', 'israeliCommemorations', 'behab', 'yomKippurKatan', 'yomKippurKatanOnFriday', 'yomKippurKatanCheshvan', 'shovavim', 'yizkor', 'chabad', 'shabbosMevorchim', 'walledCity'];
 export const SETTINGS_KEYS: readonly string[] = ['candleLightingMinutes', 'useElevation', 'beginningsSunset', 'ateretTorahMinutes', 'highLatitudeFallback', 'algorithm', 'round'];
-export const ZMANIM_OPTION_KEYS: readonly string[] = ['israel', 'modernIsraeli', 'israeliCommemorations', 'behab', 'yomKippurKatan', 'yomKippurKatanOnFriday', 'yomKippurKatanCheshvan', 'shovavim', 'yizkor', 'chabad', 'shabbosMevorchim', 'walledCity', 'candleLightingMinutes', 'useElevation', 'beginningsSunset', 'ateretTorahMinutes', 'highLatitudeFallback', 'algorithm', 'round', 'opinions', 'chanukahLighting', 'secondNightCandles', 'omerFrom'];
+export const ZMANIM_OPTION_KEYS: readonly string[] = ['israel', 'modernIsraeli', 'israeliCommemorations', 'behab', 'yomKippurKatan', 'yomKippurKatanOnFriday', 'yomKippurKatanCheshvan', 'shovavim', 'yizkor', 'chabad', 'shabbosMevorchim', 'walledCity', 'candleLightingMinutes', 'useElevation', 'beginningsSunset', 'ateretTorahMinutes', 'highLatitudeFallback', 'algorithm', 'round', 'opinions', 'chanukahLighting', 'secondNightCandles', 'omerFrom', 'kiddushLevanaCustom'];
 export const tefillaKeys = (): readonly string[] => [...HOLIDAY_KEYS, 'tishreiTachanun', 'sivanTachanun', 'pesachSheniTachanun', 'modernDaysNoTachanun', 'minhag', 'mizmorLesodah', 'noTachanunDays'];
 export const dayInfoKeys = (): readonly string[] => [...ZMANIM_OPTION_KEYS, 'location', 'locale', 'minhag', 'omerNusach', 'holidays', 'tefilla', 'zmanim', 'learning'];
 export const nowInfoKeys = (): readonly string[] => [...ZMANIM_OPTION_KEYS, 'locale', 'learning', 'omerNusach'];
@@ -19,6 +19,7 @@ const ZMANIM_ENUMS: Readonly<Record<string, readonly string[]>> = {
   algorithm: ['noaa', 'usno'],
   chanukahLighting: ['sunset', 'tzeis'],
   omerFrom: ['tzeis', 'holy-day-ends'],
+  kiddushLevanaCustom: ['ashkenazi', 'sephardi'],
   yomKippurKatanOnFriday: ['thursday', 'friday'],
 };
 

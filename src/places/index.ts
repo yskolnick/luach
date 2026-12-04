@@ -13,4 +13,4 @@
  * @module luach/places
  */
 
-export { builtInPlaces, getPlace, searchPlaces, nearestPlace, distanceKm, LOCAL_CANDLE_LIGHTING, type Place, type CandleLightingCustom, type SearchOptions } from './places.js';
+export { builtInPlaces, getPlace, customPlace, canonicalTimeZone, placesInZone, defaultPlaceForZone, searchPlaces, nearestPlace, distanceKm, LOCAL_CANDLE_LIGHTING, type Place, type CandleLightingCustom, type SearchOptions } from './places.js';

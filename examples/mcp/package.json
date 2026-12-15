@@ -1,0 +1,18 @@
+{
+  "name": "luach-mcp-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test core.test.mjs protocol.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/node": "2.1.2",
+    "zod": "4.6.7"
+  }
+}

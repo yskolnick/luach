@@ -24,7 +24,7 @@ jobs:
       - name: Resolve adapter dependencies
         working-directory: examples/mcp
         run: |
-          if test -f package-lock.json; then npm ci; else npm install; fi
+          npm ci
       - name: Calculation and protocol smoke tests
         working-directory: examples/mcp
         run: npm test

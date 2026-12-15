@@ -28,3 +28,5 @@
 
 GitHub Actions run 49426539788: build, dependency install, core tests and real HTTP MCP tests passed; security audit failed for high severity Zod advisory GHSA-mrhx-c7xc-m3w5 (versions below 4.6.6). The log recommended 4.6.7; the same follow-up commit updates that pin, requiring a new successful run. Core CI run 49426539606 passed. No hosted endpoint, OAuth connection or runtime benchmark verified.
 
+
+Follow-up: the patched dependency passed MCP verification and audit in run 49427228086; core CI 49427228075 passed. Preserve the exact resolved dependency lockfile. Production deployment and identity integration remain separate work.

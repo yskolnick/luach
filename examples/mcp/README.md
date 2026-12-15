@@ -10,7 +10,7 @@ From the repository root, use Node 22.12+:
 npm ci
 npm run build
 cd examples/mcp
-npm install
+npm ci
 npm test
 npm start
 ```
@@ -38,3 +38,7 @@ Source inspected: main commit 8edb433a7bbf5b32cd40fb74e4d1794e627d6ee9 (README, 
 ## Verification follow-up
 
 The separate GitHub Actions workflow builds the unmodified core, resolves the pinned adapter dependencies, executes the calculation and actual localhost HTTP protocol tests (legacy 2025-11-25 negotiation, tool discovery and calls, invalid input, Host/Origin rejection), checks high-severity npm advisories, and publishes the generated lockfile as an artifact. Commit and review that exact lockfile before releasing. This is a verification gate, not deployment. SDK reference: https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/serving/http.md. A remote service still requires verified hosting, security controls, and actual ChatGPT connection testing.
+
+## Follow-up evidence
+
+Run 49427228086 on 2c4bf004: MCP verification passed including the dependency audit after updating Zod; run 49427228075: core CI passed. The exact generated lockfile was retrieved from artifact 16827072998 and committed. Re-run on this new commit. This is a library example, not a claim that a consumer application is deployed; do not merge or deploy it as a competing production service.

@@ -8,11 +8,11 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test core.test.mjs"
+    "test": "node --test core.test.mjs protocol.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
     "@modelcontextprotocol/node": "2.1.2",
-    "zod": "4.1.12"
+    "zod": "4.3.6"
   }
 }

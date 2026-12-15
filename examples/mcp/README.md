@@ -34,3 +34,7 @@ After the deployed MCP endpoint is verified, package a private ChatGPT plugin us
 ## Evidence status
 
 Source inspected: main commit 8edb433a7bbf5b32cd40fb74e4d1794e627d6ee9 (README, package.json, examples/server, guides, place code). SDK API checked against published v2 HTTP guide. Runtime and end-to-end tests have not been run by the author of this draft because the execution environment cannot reach GitHub or npm. Review and run tests before merging; verify pinned dependency compatibility and commit a lockfile. No deployment or plugin installation is claimed.
+
+## Verification follow-up
+
+The separate GitHub Actions workflow builds the unmodified core, resolves the pinned adapter dependencies, executes the calculation and actual localhost HTTP protocol tests (legacy 2025-11-25 negotiation, tool discovery and calls, invalid input, Host/Origin rejection), checks high-severity npm advisories, and publishes the generated lockfile as an artifact. Commit and review that exact lockfile before releasing. This is a verification gate, not deployment. SDK reference: https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/serving/http.md. A remote service still requires verified hosting, security controls, and actual ChatGPT connection testing.

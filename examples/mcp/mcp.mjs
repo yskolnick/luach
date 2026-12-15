@@ -39,4 +39,4 @@ export function makeServer() {
   return server;
 }
 
-export const handler = createMcpHandler(makeServer);
+export const handler = createMcpHandler(makeServer, { maxRequestBodySize: 32_768 });

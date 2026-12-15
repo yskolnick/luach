@@ -31,7 +31,7 @@ async function rpc(url, method, params, id, version) {
   return message;
 }
 
-test('real localhost HTTP MCP: legacy negotiation, tools, invalid inputs and DNS-rebinding guard', { timeout: 90_000 }, async t => {
+test('real localhost HTTP MCP: legacy and modern protocol, tools, invalid inputs and DNS-rebinding guard', { timeout: 90_000 }, async t => {
   const port = await sparePort();
   const url = `http://127.0.0.1:${port}/mcp`;
   const child = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -71,4 +71,44 @@ test('real localhost HTTP MCP: legacy negotiation, tools, invalid inputs and DNS
     req.on('error', reject); req.end();
   });
   assert.equal(hostStatus, 403);
+
+
+  // Probe the 2026-07-28 protocol without a new legacy initialize handshake.
+  const modern = '2026-07-28';
+  const meta = {
+    'io.modelcontextprotocol/protocolVersion': modern,
+    'io.modelcontextprotocol/clientInfo': { name: 'luach-smoke', version: '0.1.0' },
+    'io.modelcontextprotocol/clientCapabilities': {},
+  };
+  async function modernPost(method, params, id, overrides = {}) {
+    return post(url, { jsonrpc: '2.0', id, method, params: { ...params, _meta: meta } }, modern, {
+      'Mcp-Method': method,
+      ...(params.name ? { 'Mcp-Name': params.name } : {}),
+      ...overrides,
+    });
+  }
+  async function modernReply(res, id) {
+    const body = await res.text();
+    const msg = res.headers.get('content-type')?.includes('text/event-stream')
+      ? body.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => JSON.parse(l.slice(5))).find(m => m.id === id)
+      : JSON.parse(body);
+    assert.equal(msg?.id, id);
+    return msg;
+  }
+  const discovery = await modernPost('server/discover', {}, 10);
+  assert.equal(discovery.status, 200);
+  assert.ok((await modernReply(discovery, 10)).result);
+  const list = await modernPost('tools/list', {}, 11);
+  assert.equal(list.status, 200);
+  const modernList = await modernReply(list, 11);
+  assert.deepEqual(modernList.result.tools.map(t => t.name).sort(), ['luach_day','luach_find_places','luach_now']);
+  assert.equal(modernList.result.cacheScope, 'private');
+  assert.equal(modernList.result.ttlMs, 0);
+  const modernCall = await modernPost('tools/call', { name: 'luach_day', arguments: { placeId: 'jerusalem', date: '2026-10-23' } }, 12);
+  assert.equal(modernCall.status, 200);
+  const modernResult = await modernReply(modernCall, 12);
+  assert.deepEqual(modernResult.result.structuredContent, day.result.structuredContent);
+  const mismatched = await modernPost('tools/call', { name: 'luach_day', arguments: { placeId: 'jerusalem', date: '2026-10-23' } }, 13, { 'Mcp-Name': 'luach_now' });
+  assert.equal(mismatched.status, 400);
+  assert.equal((await modernReply(mismatched, 13)).error.code, -32020);
 });
